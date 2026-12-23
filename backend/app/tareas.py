@@ -5,14 +5,22 @@ import logging
 import signal
 from collections.abc import Callable, Iterable, Sequence
 from threading import Event
+from time import monotonic
 
 from app.ajustes import Ajustes, ConfiguracionInvalida, obtener_ajustes
+from app.dominio.mensajes import enviar_siguiente, limpiar_vencidos, recordar_pendientes
+from app.infraestructura.archivos import Volumen
+from app.infraestructura.base import crear_motor
 from app.infraestructura.correo import CarteroSmtp
+from app.main import ahora_utc, fabrica_recursos
 
 registro = logging.getLogger(__name__)
 
 Tarea = Callable[[], None]
-TAREAS: tuple[Tarea, ...] = ()
+
+# Los correos se revisan seguido porque quien entra está esperando su código
+SEGUNDOS_CORREO = 3.0
+SEGUNDOS_LIMPIEZA = 60.0
 
 
 def crear_cartero(ajustes: Ajustes) -> CarteroSmtp:
@@ -36,9 +44,9 @@ def ejecutar_ronda(tareas: Iterable[Tarea]) -> None:
 
 
 def ejecutar_bucle(
-    tareas: Sequence[Tarea] = TAREAS,
+    tareas: Sequence[Tarea],
     *,
-    intervalo_segundos: float = 60.0,
+    intervalo_segundos: float = SEGUNDOS_CORREO,
     detener: Event | None = None,
 ) -> None:
     evento_detener = detener or Event()
@@ -46,6 +54,36 @@ def ejecutar_bucle(
         ejecutar_ronda(tareas)
         if evento_detener.wait(intervalo_segundos):
             break
+
+
+def crear_tareas(ajustes: Ajustes, detener: Event) -> tuple[Tarea, ...]:
+    crear_recursos = fabrica_recursos(
+        ajustes, crear_motor(ajustes.database_url.get_secret_value()), ahora_utc
+    )
+    cartero = crear_cartero(ajustes)
+    volumen = Volumen(ajustes.ruta_archivos)
+
+    def enviar_correos() -> None:
+        while not detener.is_set() and enviar_siguiente(crear_recursos(), cartero, ajustes.site_url):
+            pass
+
+    def cada_minuto(tarea: Tarea) -> Tarea:
+        ultima = float("-inf")
+
+        def quizas() -> None:
+            nonlocal ultima
+            if monotonic() - ultima >= SEGUNDOS_LIMPIEZA:
+                ultima = monotonic()
+                tarea()
+
+        return quizas
+
+    return (
+        enviar_correos,
+        cada_minuto(lambda: recordar_pendientes(crear_recursos())),
+        cada_minuto(lambda: limpiar_vencidos(crear_recursos())),
+        cada_minuto(volumen.limpiar_temporales),
+    )
 
 
 def enviar_correo_prueba(destino: str, ajustes: Ajustes | None = None) -> int:
@@ -101,7 +139,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     detener = Event()
     _instalar_senales(detener)
-    ejecutar_bucle(TAREAS, intervalo_segundos=60.0, detener=detener)
+    ejecutar_bucle(crear_tareas(obtener_ajustes(), detener), detener=detener)
     return 0
 
 

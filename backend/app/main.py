@@ -1,61 +1,81 @@
 """Punto de entrada de FastAPI: crea la aplicación y une las capas."""
 
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncIterator, Callable, Sequence
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import FastAPI
 
 from app.ajustes import Ajustes, obtener_ajustes
+from app.api import admin, equipo, publico, salud, sesion
 from app.api.errores import registrar_manejadores
-from app.api.salud import enrutador as enrutador_salud
-from app.dominio.puertos import Sonda
-from app.infraestructura.archivos import SondaVolumen
-from app.infraestructura.base import SondaBase, crear_motor
+from app.api.proteccion import Limitador, Proteccion
+from app.dominio.acceso import crear_primer_admin
+from app.dominio.puertos import Recursos, Sonda
+from app.infraestructura.archivos import SondaVolumen, Volumen
+from app.infraestructura.base import Almacen, SondaBase, crear_motor
+from app.infraestructura.excel import libro_equipos
+from app.infraestructura.seguridad import SeguridadLocal
+
+
+def ahora_utc() -> datetime:
+    return datetime.now(UTC)
+
+
+def fabrica_recursos(ajustes: Ajustes, motor: Any, ahora: Callable[[], datetime]) -> Callable[[], Recursos]:
+    seguridad = SeguridadLocal(ajustes.clave_secreta.get_secret_value())
+    archivos = Volumen(ajustes.ruta_archivos)
+    return lambda: Recursos(Almacen(motor), ahora, seguridad, archivos, libro_equipos)
 
 
 def crear_app(
     ajustes: Ajustes | None = None,
     *,
     sondas: Sequence[Sonda] | None = None,
+    ahora: Callable[[], datetime] = ahora_utc,
 ) -> FastAPI:
-    es_desarrollo = ajustes.es_desarrollo if ajustes is not None else False
-    motor = (
-        crear_motor(ajustes.database_url.get_secret_value())
-        if ajustes is not None and sondas is None
-        else None
-    )
-
-    if sondas is not None:
-        sondas_activas: tuple[Sonda, ...] = tuple(sondas)
-    elif ajustes is not None and motor is not None:
-        sondas_activas = (SondaBase(motor), SondaVolumen(ajustes.ruta_archivos))
-    else:
-        sondas_activas = ()
+    """Sin ajustes solo sirve para exportar el esquema de la API."""
+    es_desarrollo = ajustes is not None and ajustes.es_desarrollo
+    motor = crear_motor(ajustes.database_url.get_secret_value()) if ajustes else None
 
     @asynccontextmanager
-    async def ciclo_de_vida(_app: FastAPI) -> AsyncIterator[None]:
-        try:
-            yield
-        finally:
-            if motor is not None:
-                motor.dispose()
+    async def ciclo_de_vida(app: FastAPI) -> AsyncIterator[None]:
+        if ajustes and ajustes.admin_correo and ajustes.admin_clave_inicial.get_secret_value():
+            crear_primer_admin(
+                app.state.crear_recursos(),
+                ajustes.admin_correo,
+                ajustes.admin_clave_inicial.get_secret_value(),
+            )
+        yield
+        if motor is not None:
+            motor.dispose()
 
-    aplicacion = FastAPI(
+    app = FastAPI(
         title="Hatary Shunko Innovation",
         docs_url="/api/docs" if es_desarrollo else None,
         redoc_url=None,
         openapi_url="/api/openapi.json" if es_desarrollo else None,
         lifespan=ciclo_de_vida,
     )
-    aplicacion.state.motor = motor
-    aplicacion.state.sondas = sondas_activas
-    registrar_manejadores(aplicacion)
-    aplicacion.include_router(enrutador_salud)
-    return aplicacion
+    if ajustes:
+        app.state.crear_recursos = fabrica_recursos(ajustes, motor, ahora)
+        app.state.sondas = (
+            sondas if sondas is not None else (SondaBase(motor), SondaVolumen(ajustes.ruta_archivos))
+        )
+        app.state.cookie_segura = not es_desarrollo
+        app.add_middleware(Proteccion, sitio=ajustes.site_url)
+    elif sondas is not None:
+        app.state.sondas = sondas
+    app.state.limitador = Limitador()
+    registrar_manejadores(app)
+    for modulo in (salud, publico, sesion, equipo, admin):
+        app.include_router(modulo.enrutador)
+    return app
 
 
 def __getattr__(nombre: str) -> Any:
+    # uvicorn pide `app`; así importar el módulo en las pruebas no exige variables de entorno
     if nombre == "app":
         return crear_app(obtener_ajustes())
     raise AttributeError(f"El módulo {__name__!r} no tiene el atributo {nombre!r}")

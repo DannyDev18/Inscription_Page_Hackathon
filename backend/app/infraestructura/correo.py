@@ -23,11 +23,14 @@ class CarteroSmtp:
         self._remitente = remitente
         self._exigir_tls = exigir_tls
 
-    def enviar(self, para: str, asunto: str, texto: str) -> None:
+    def enviar(self, para: str, asunto: str, texto: str, *, clave: str | None = None) -> None:
         mensaje = EmailMessage()
         mensaje["From"] = self._remitente
         mensaje["To"] = para
         mensaje["Subject"] = asunto
+        if clave:
+            # Resend descarta el segundo envío con la misma clave; otros servidores la ignoran
+            mensaje["Resend-Idempotency-Key"] = clave
         mensaje.set_content(texto)
 
         contexto = ssl.create_default_context()
