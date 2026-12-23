@@ -1,0 +1,61 @@
+# Agentes de IA y skills (herramientas locales)
+.claude/
+.agents/
+skills-lock.json
+
+# Variables de entorno y secretos
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.jks
+*.p12
+
+# Java
+*.class
+*.jar
+*.war
+!gradle/wrapper/gradle-wrapper.jar
+!.mvn/wrapper/maven-wrapper.jar
+target/
+build/
+out/
+.gradle/
+hs_err_pid*
+
+# Node / frontend
+node_modules/
+dist/
+.next/
+coverage/
+
+# Logs y temporales
+*.log
+logs/
+*.tmp
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.import_linter_cache/
+
+# Pruebas de punta a punta
+test-results/
+playwright-report/

@@ -1,0 +1,252 @@
+/* El mapa de la sede. Los colores de calles, agua y letras están en cartografia.ts */
+
+.tapa {
+  position: relative;
+}
+
+/* En celular el mapa va debajo del panel */
+.tapa .cuadro {
+  padding-bottom: 0;
+}
+
+.marco {
+  position: relative;
+  height: 380px;
+  margin: 2rem -1.25rem 0;
+  overflow: hidden;
+  border-top: 1px solid rgb(124 137 255 / 0.4);
+}
+
+@media (min-width: 640px) {
+  .marco {
+    margin-inline: -2.5rem;
+  }
+}
+
+/* Desde tableta, el mapa es el fondo de toda la pantalla y el panel queda encima */
+@media (min-width: 768px) {
+  .tapa .cuadro {
+    padding-bottom: 4rem;
+  }
+
+  .marco {
+    position: absolute;
+    inset: 0;
+    height: auto;
+    margin: 0;
+    border: 0;
+  }
+
+  .tapa .panel {
+    z-index: 1;
+    background: rgb(7 11 35 / 0.88);
+  }
+}
+
+.marco .mapa {
+  position: absolute;
+  inset: 0;
+  font: inherit;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.marco .mapa[data-listo] {
+  opacity: 1;
+  visibility: visible;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mapa {
+    transition: opacity 0.5s ease-out;
+  }
+}
+
+/* ---------- Marcador ---------- */
+
+.pin {
+  position: relative;
+  display: block;
+  width: 4.5rem;
+  height: 5.5rem;
+  cursor: pointer;
+}
+
+.pin:focus-visible {
+  outline: none;
+}
+
+.pin:focus-visible .circulo {
+  outline: 3px solid var(--claro);
+  outline-offset: 3px;
+}
+
+.pieza {
+  position: absolute;
+  inset: 0;
+  display: block;
+  transform-origin: 50% 100%;
+}
+
+/* La punta */
+.pieza::before {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 1.7rem;
+  height: 1.5rem;
+  background: var(--ambar);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  translate: -50% 0;
+}
+
+.circulo {
+  position: absolute;
+  inset: 0 0 auto;
+  display: grid;
+  height: 4.5rem;
+  overflow: hidden;
+  border: 4px solid var(--ambar);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, var(--indigo), var(--noche));
+  place-items: center;
+}
+
+.circulo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.tecla {
+  display: grid;
+  width: 2.3rem;
+  height: 2.1rem;
+  border: 1.5px solid var(--brillo);
+  border-radius: 0.5rem;
+  background: var(--marino);
+  box-shadow: 0 0.28rem 0 var(--brillo);
+  color: var(--ambar);
+  font-family: var(--fuente-titulo), sans-serif;
+  font-size: 1.25rem;
+  line-height: 1;
+  place-items: center;
+  translate: 0 -0.12rem;
+}
+
+.sombra {
+  position: absolute;
+  bottom: -0.3rem;
+  left: 50%;
+  width: 2.4rem;
+  height: 0.6rem;
+  margin-left: -1.2rem;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.55);
+  filter: blur(3px);
+}
+
+/* ---------- Piezas de MapLibre ---------- */
+
+.marco .mapa :global(.maplibregl-popup-content) {
+  padding: 1.1rem 1.25rem 1.35rem;
+  border: 1px solid var(--brillo);
+  border-radius: 1rem;
+  background: var(--noche);
+  box-shadow: 0 1rem 2.5rem rgb(0 0 0 / 0.5);
+  color: var(--claro);
+  font-size: 1rem;
+}
+
+@media (max-width: 639.98px) {
+  .marco .mapa :global(.maplibregl-popup-content) {
+    padding: 0.9rem 1rem 1.1rem;
+    font-size: 0.9rem;
+  }
+}
+
+.marco .mapa :global(.maplibregl-popup-content) p:first-child {
+  padding-right: 2rem;
+}
+
+.marco .mapa :global(.maplibregl-popup-tip) {
+  border-top-color: var(--brillo);
+}
+
+.marco .mapa :global(.maplibregl-popup-close-button) {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0 1rem;
+  color: var(--claro);
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.marco .mapa :global(.maplibregl-popup-close-button):hover {
+  background: var(--marino);
+}
+
+.marco .mapa :global(.maplibregl-ctrl-group) {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0 1.25rem 0.75rem 0;
+  background: none;
+  box-shadow: none;
+}
+
+@media (min-width: 640px) {
+  .marco .mapa :global(.maplibregl-ctrl-group) {
+    margin-right: 2.5rem;
+  }
+}
+
+/* Teclas, como los demás botones */
+.marco .mapa :global(.maplibregl-ctrl-group) button {
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1.5px solid var(--brillo);
+  border-radius: 0.7rem;
+  background: var(--marino);
+  box-shadow: 0 0.25rem 0 var(--indigo);
+  transition:
+    translate 0.12s ease-out,
+    box-shadow 0.12s ease-out;
+}
+
+.marco .mapa :global(.maplibregl-ctrl-group) button:not(:disabled):hover {
+  background: #1c2069;
+}
+
+.marco .mapa :global(.maplibregl-ctrl-group) button:not(:disabled):active {
+  box-shadow: 0 0.05rem 0 var(--indigo);
+  translate: 0 0.2rem;
+}
+
+.marco .mapa :global(.maplibregl-ctrl-group) button:focus-visible {
+  outline: 3px solid var(--ambar);
+  outline-offset: 2px;
+  box-shadow: 0 0.25rem 0 var(--indigo);
+}
+
+.marco .mapa :global(.maplibregl-ctrl-icon) {
+  filter: invert(1);
+}
+
+.marco .mapa :global(.maplibregl-ctrl-attrib) {
+  padding: 0.15rem 0.6rem;
+  background: rgb(7 11 35 / 0.85);
+  color: var(--claro);
+  font-size: 0.75rem;
+}
+
+.marco .mapa :global(.maplibregl-ctrl-attrib) a {
+  color: var(--claro);
+  text-decoration: underline;
+}
+
+.marco .mapa :global(.maplibregl-cooperative-gesture-screen) {
+  background: rgb(7 11 35 / 0.8);
+  color: var(--claro);
+  font-size: 1.15rem;
+}

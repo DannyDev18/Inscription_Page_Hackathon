@@ -1,0 +1,175 @@
+@import "tailwindcss";
+
+/* Colores tomados del banner publicitario */
+:root {
+  --noche: #070b23;
+  --marino: #0e1644;
+  --indigo: #2832ae;
+  --brillo: #7c89ff;
+  --ambar: #fab13e;
+  --claro: #fcfbf7;
+  /* Solo para estados y errores */
+  --alerta: #ff9494;
+  --exito: #5fe0a8;
+}
+
+@theme inline {
+  --color-noche: var(--noche);
+  --color-marino: var(--marino);
+  --color-indigo: var(--indigo);
+  --color-brillo: var(--brillo);
+  --color-ambar: var(--ambar);
+  --color-claro: var(--claro);
+  --color-alerta: var(--alerta);
+  --color-exito: var(--exito);
+  --font-titulo: var(--fuente-titulo);
+  --font-texto: var(--fuente-texto);
+  --font-mano: var(--fuente-mano);
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--noche);
+  }
+
+  body {
+    background: radial-gradient(90rem 40rem at 100% 0, #1c2069, transparent 70%) no-repeat;
+    color: var(--claro);
+    font-family: var(--fuente-texto), sans-serif;
+    font-synthesis: none;
+    line-height: 1.6;
+  }
+
+  h1 {
+    font-family: var(--fuente-titulo), sans-serif;
+    line-height: 1.15;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+    text-wrap: balance;
+  }
+
+  h2 {
+    color: var(--ambar);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--ambar);
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  /* Titular del banner: condensado, gastado y con luz azul. --largo y --palabra son letras a lo ancho */
+  .titular {
+    font-family: var(--fuente-titulo), sans-serif;
+    font-size: calc(88vw / (var(--palabra) * 0.48));
+    line-height: 1.04;
+    filter: drop-shadow(0 0 0.12em rgb(90 103 232 / 0.75));
+  }
+
+  .titular > span {
+    display: block;
+    color: transparent;
+    background:
+      url("/desgaste.webp") 0 0 / 26rem,
+      var(--claro);
+    background-clip: text;
+  }
+
+  @media (min-width: 640px) {
+    .titular {
+      font-size: min(calc(90vw / (var(--largo) * 0.455)), 42svh);
+    }
+
+    .titular > span {
+      display: inline;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .titular > span {
+      color: CanvasText;
+    }
+  }
+
+  .manuscrito {
+    font-family: var(--fuente-mano), cursive;
+    line-height: 1;
+    text-transform: uppercase;
+    /* Borde oscuro para leerse encima del titular */
+    paint-order: stroke fill;
+    -webkit-text-stroke: 0.09em var(--marino);
+    text-shadow: 0 0 0.35em rgb(124 137 255 / 0.9);
+  }
+
+  /* Línea espaciada del banner, solo en el inicio */
+  .espaciado {
+    font-weight: 500;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+  }
+
+  /* Etiqueta del banner: contorno en píldora con un bloque inclinado que sobresale */
+  .etiqueta {
+    position: relative;
+    isolation: isolate;
+    display: inline-block;
+    margin-left: 0.55em;
+    padding: 0.3em 1.1em 0.3em 1.9em;
+    border: 1.5px solid var(--brillo);
+    border-radius: 1.4em;
+    color: var(--ambar);
+    font-size: clamp(1.5rem, 3.2vw, 2.4rem);
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  .etiqueta::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -1.5px auto -1.5px -0.55em;
+    width: 1.9em;
+    background: linear-gradient(100deg, #1c2069, #5a67e8);
+    transform: skewX(-16deg);
+  }
+
+  .escena {
+    perspective: 1500px;
+  }
+
+  /* El teclado como en la foto del banner: tumbado y en diagonal */
+  .tumbado {
+    transform: rotateX(50deg) rotateZ(-17deg);
+  }
+
+  .tecla-nueva {
+    animation: pulsar 0.18s ease-out;
+  }
+}
+
+/* Lo que se va a teclear espera a GSAP. Si el código no llega, aparece solo a los 3 segundos */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .por-teclear :is([data-encendida], [data-mano]) {
+    animation: mostrar 0.4s 3s both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tecla-nueva {
+    animation: none;
+  }
+}
+
+@keyframes mostrar {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes pulsar {
+  from {
+    transform: translateY(5px);
+  }
+}

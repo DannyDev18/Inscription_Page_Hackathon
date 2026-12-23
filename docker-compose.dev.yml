@@ -1,0 +1,25 @@
+services:
+  hatary-web:
+    build:
+      context: ./frontend
+      target: deps
+    command: ["npm", "run", "dev"]
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    ports:
+      - "127.0.0.1:3000:3000"
+    mem_limit: 2g
+
+  hatary-api:
+    command: ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"]
+    volumes:
+      - ./backend/app:/app/app
+      - ./backend/migraciones:/app/migraciones
+
+  hatary-respaldo:
+    profiles: ["respaldo"]
+
+networks:
+  dokploy-network:
+    external: false

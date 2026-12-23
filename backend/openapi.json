@@ -1,0 +1,3233 @@
+{
+  "components": {
+    "schemas": {
+      "AvisoAdmin": {
+        "properties": {
+          "autor": {
+            "title": "Autor",
+            "type": "string"
+          },
+          "cuerpo": {
+            "title": "Cuerpo",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "publicado_en": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publicado En"
+          },
+          "solo_confirmados": {
+            "title": "Solo Confirmados",
+            "type": "boolean"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "titulo",
+          "cuerpo",
+          "solo_confirmados",
+          "publicado_en",
+          "autor"
+        ],
+        "title": "AvisoAdmin",
+        "type": "object"
+      },
+      "AvisoPublico": {
+        "properties": {
+          "cuerpo": {
+            "title": "Cuerpo",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "publicado_en": {
+            "format": "date-time",
+            "title": "Publicado En",
+            "type": "string"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "titulo",
+          "cuerpo",
+          "publicado_en"
+        ],
+        "title": "AvisoPublico",
+        "type": "object"
+      },
+      "Body_comprobante_api_equipo_comprobante_post": {
+        "properties": {
+          "archivo": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "Archivo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "archivo"
+        ],
+        "title": "Body_comprobante_api_equipo_comprobante_post",
+        "type": "object"
+      },
+      "Body_entregar_api_equipo_entregas_post": {
+        "properties": {
+          "presentacion": {
+            "anyOf": [
+              {
+                "contentMediaType": "application/octet-stream",
+                "format": "binary",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Presentacion"
+          },
+          "presentacion_url": {
+            "default": "",
+            "maxLength": 600,
+            "title": "Presentacion Url",
+            "type": "string"
+          },
+          "proyecto_url": {
+            "default": "",
+            "maxLength": 600,
+            "title": "Proyecto Url",
+            "type": "string"
+          },
+          "repositorio_url": {
+            "maxLength": 600,
+            "title": "Repositorio Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "repositorio_url"
+        ],
+        "title": "Body_entregar_api_equipo_entregas_post",
+        "type": "object"
+      },
+      "CambiarClave": {
+        "properties": {
+          "actual": {
+            "maxLength": 200,
+            "title": "Actual",
+            "type": "string"
+          },
+          "nueva": {
+            "maxLength": 200,
+            "title": "Nueva",
+            "type": "string"
+          }
+        },
+        "required": [
+          "actual",
+          "nueva"
+        ],
+        "title": "CambiarClave",
+        "type": "object"
+      },
+      "CambiosCuenta": {
+        "properties": {
+          "activo": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activo"
+          },
+          "clave": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clave"
+          },
+          "rol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rol"
+          }
+        },
+        "title": "CambiosCuenta",
+        "type": "object"
+      },
+      "ComprobanteAdmin": {
+        "properties": {
+          "estado": {
+            "enum": [
+              "en_revision",
+              "aprobado",
+              "rechazado"
+            ],
+            "title": "Estado",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "motivo_rechazo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo Rechazo"
+          },
+          "repetido_en": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Repetido En",
+            "type": "array"
+          },
+          "revisado_en": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revisado En"
+          },
+          "revisado_por": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revisado Por"
+          },
+          "subido_en": {
+            "format": "date-time",
+            "title": "Subido En",
+            "type": "string"
+          },
+          "tamano_bytes": {
+            "title": "Tamano Bytes",
+            "type": "integer"
+          },
+          "tipo_mime": {
+            "title": "Tipo Mime",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "tipo_mime",
+          "tamano_bytes",
+          "estado",
+          "motivo_rechazo",
+          "subido_en",
+          "revisado_en",
+          "revisado_por",
+          "repetido_en"
+        ],
+        "title": "ComprobanteAdmin",
+        "type": "object"
+      },
+      "Contenido": {
+        "properties": {
+          "clave": {
+            "title": "Clave",
+            "type": "string"
+          },
+          "confirmado": {
+            "title": "Confirmado",
+            "type": "boolean"
+          },
+          "etiqueta": {
+            "title": "Etiqueta",
+            "type": "string"
+          },
+          "formato": {
+            "enum": [
+              "texto",
+              "lista",
+              "pares"
+            ],
+            "title": "Formato",
+            "type": "string"
+          },
+          "valor": {
+            "title": "Valor",
+            "type": "string"
+          }
+        },
+        "required": [
+          "clave",
+          "etiqueta",
+          "formato",
+          "valor",
+          "confirmado"
+        ],
+        "title": "Contenido",
+        "type": "object"
+      },
+      "CorreoAdmin": {
+        "properties": {
+          "enviado_en": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enviado En"
+          },
+          "intentos": {
+            "title": "Intentos",
+            "type": "integer"
+          },
+          "plantilla": {
+            "title": "Plantilla",
+            "type": "string"
+          },
+          "proximo_intento": {
+            "format": "date-time",
+            "title": "Proximo Intento",
+            "type": "string"
+          },
+          "ultimo_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ultimo Error"
+          }
+        },
+        "required": [
+          "plantilla",
+          "enviado_en",
+          "intentos",
+          "ultimo_error",
+          "proximo_intento"
+        ],
+        "title": "CorreoAdmin",
+        "type": "object"
+      },
+      "CorreoNuevo": {
+        "properties": {
+          "correo": {
+            "maxLength": 300,
+            "title": "Correo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "correo"
+        ],
+        "title": "CorreoNuevo",
+        "type": "object"
+      },
+      "Cuenta": {
+        "properties": {
+          "activo": {
+            "title": "Activo",
+            "type": "boolean"
+          },
+          "correo": {
+            "title": "Correo",
+            "type": "string"
+          },
+          "creado_en": {
+            "format": "date-time",
+            "title": "Creado En",
+            "type": "string"
+          },
+          "debe_cambiar_clave": {
+            "title": "Debe Cambiar Clave",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "nombre": {
+            "title": "Nombre",
+            "type": "string"
+          },
+          "rol": {
+            "maxLength": 30,
+            "title": "Rol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "correo",
+          "nombre",
+          "rol",
+          "activo",
+          "debe_cambiar_clave",
+          "creado_en"
+        ],
+        "title": "Cuenta",
+        "type": "object"
+      },
+      "DatosEvento": {
+        "properties": {
+          "costo_centavos": {
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Costo Centavos",
+            "type": "integer"
+          },
+          "entrega_cierra": {
+            "format": "date-time",
+            "title": "Entrega Cierra",
+            "type": "string"
+          },
+          "inicia": {
+            "format": "date-time",
+            "title": "Inicia",
+            "type": "string"
+          },
+          "inscripcion_abre": {
+            "format": "date-time",
+            "title": "Inscripcion Abre",
+            "type": "string"
+          },
+          "inscripcion_cierra": {
+            "format": "date-time",
+            "title": "Inscripcion Cierra",
+            "type": "string"
+          },
+          "max_integrantes": {
+            "default": 5,
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Max Integrantes",
+            "type": "integer"
+          },
+          "min_integrantes": {
+            "default": 1,
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Min Integrantes",
+            "type": "integer"
+          },
+          "termina": {
+            "format": "date-time",
+            "title": "Termina",
+            "type": "string"
+          }
+        },
+        "required": [
+          "inscripcion_abre",
+          "inscripcion_cierra",
+          "inicia",
+          "entrega_cierra",
+          "termina",
+          "costo_centavos"
+        ],
+        "title": "DatosEvento",
+        "type": "object"
+      },
+      "DetalleEquipo": {
+        "properties": {
+          "codigo": {
+            "title": "Codigo",
+            "type": "string"
+          },
+          "comprobantes": {
+            "items": {
+              "$ref": "#/components/schemas/ComprobanteAdmin"
+            },
+            "title": "Comprobantes",
+            "type": "array"
+          },
+          "correos": {
+            "items": {
+              "$ref": "#/components/schemas/CorreoAdmin"
+            },
+            "title": "Correos",
+            "type": "array"
+          },
+          "creado_en": {
+            "format": "date-time",
+            "title": "Creado En",
+            "type": "string"
+          },
+          "estado": {
+            "enum": [
+              "pendiente",
+              "en_revision",
+              "confirmada",
+              "rechazada"
+            ],
+            "title": "Estado",
+            "type": "string"
+          },
+          "historial": {
+            "items": {
+              "$ref": "#/components/schemas/Movimiento"
+            },
+            "title": "Historial",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "integrantes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Integrantes",
+            "type": "array"
+          },
+          "lider_celular": {
+            "title": "Lider Celular",
+            "type": "string"
+          },
+          "lider_correo": {
+            "title": "Lider Correo",
+            "type": "string"
+          },
+          "lider_nombre": {
+            "title": "Lider Nombre",
+            "type": "string"
+          },
+          "nombre": {
+            "title": "Nombre",
+            "type": "string"
+          },
+          "semestre": {
+            "title": "Semestre",
+            "type": "integer"
+          },
+          "universidad": {
+            "title": "Universidad",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "codigo",
+          "nombre",
+          "universidad",
+          "semestre",
+          "lider_nombre",
+          "lider_correo",
+          "lider_celular",
+          "estado",
+          "creado_en",
+          "integrantes",
+          "comprobantes",
+          "historial",
+          "correos"
+        ],
+        "title": "DetalleEquipo",
+        "type": "object"
+      },
+      "Disponible": {
+        "properties": {
+          "disponible": {
+            "title": "Disponible",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "disponible"
+        ],
+        "title": "Disponible",
+        "type": "object"
+      },
+      "EntradaAviso": {
+        "properties": {
+          "cuerpo": {
+            "maxLength": 20000,
+            "title": "Cuerpo",
+            "type": "string"
+          },
+          "enviar_correo": {
+            "default": false,
+            "title": "Enviar Correo",
+            "type": "boolean"
+          },
+          "publicar": {
+            "default": false,
+            "title": "Publicar",
+            "type": "boolean"
+          },
+          "solo_confirmados": {
+            "default": false,
+            "title": "Solo Confirmados",
+            "type": "boolean"
+          },
+          "titulo": {
+            "maxLength": 500,
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "titulo",
+          "cuerpo"
+        ],
+        "title": "EntradaAviso",
+        "type": "object"
+      },
+      "EntradaContenido": {
+        "properties": {
+          "confirmado": {
+            "default": false,
+            "title": "Confirmado",
+            "type": "boolean"
+          },
+          "valor": {
+            "maxLength": 20000,
+            "title": "Valor",
+            "type": "string"
+          }
+        },
+        "required": [
+          "valor"
+        ],
+        "title": "EntradaContenido",
+        "type": "object"
+      },
+      "EntradaEquipo": {
+        "properties": {
+          "integrantes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Integrantes",
+            "type": "array"
+          },
+          "lider_celular": {
+            "maxLength": 50,
+            "title": "Lider Celular",
+            "type": "string"
+          },
+          "lider_nombre": {
+            "maxLength": 500,
+            "title": "Lider Nombre",
+            "type": "string"
+          },
+          "nombre": {
+            "maxLength": 300,
+            "title": "Nombre",
+            "type": "string"
+          },
+          "semestre": {
+            "title": "Semestre",
+            "type": "integer"
+          },
+          "universidad": {
+            "maxLength": 500,
+            "title": "Universidad",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nombre",
+          "universidad",
+          "semestre",
+          "lider_nombre",
+          "lider_celular"
+        ],
+        "title": "EntradaEquipo",
+        "type": "object"
+      },
+      "EntradaParametro": {
+        "properties": {
+          "valor": {
+            "title": "Valor",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "valor"
+        ],
+        "title": "EntradaParametro",
+        "type": "object"
+      },
+      "EntradaReto": {
+        "properties": {
+          "cuerpo": {
+            "maxLength": 100000,
+            "title": "Cuerpo",
+            "type": "string"
+          },
+          "titulo": {
+            "maxLength": 500,
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "titulo",
+          "cuerpo"
+        ],
+        "title": "EntradaReto",
+        "type": "object"
+      },
+      "EntradaRol": {
+        "properties": {
+          "nombre": {
+            "maxLength": 100,
+            "title": "Nombre",
+            "type": "string"
+          },
+          "permisos": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Permisos",
+            "type": "array"
+          },
+          "segundo_factor": {
+            "default": false,
+            "title": "Segundo Factor",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "nombre",
+          "permisos"
+        ],
+        "title": "EntradaRol",
+        "type": "object"
+      },
+      "EntrarAdmin": {
+        "properties": {
+          "clave": {
+            "maxLength": 200,
+            "title": "Clave",
+            "type": "string"
+          },
+          "codigo": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Codigo"
+          },
+          "correo": {
+            "maxLength": 300,
+            "title": "Correo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "correo",
+          "clave"
+        ],
+        "title": "EntrarAdmin",
+        "type": "object"
+      },
+      "EntrarLider": {
+        "properties": {
+          "codigo": {
+            "maxLength": 20,
+            "title": "Codigo",
+            "type": "string"
+          },
+          "correo": {
+            "maxLength": 300,
+            "title": "Correo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "correo",
+          "codigo"
+        ],
+        "title": "EntrarLider",
+        "type": "object"
+      },
+      "Entrega": {
+        "properties": {
+          "entregado_en": {
+            "format": "date-time",
+            "title": "Entregado En",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "presentacion_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Presentacion Url"
+          },
+          "proyecto_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proyecto Url"
+          },
+          "repositorio_url": {
+            "title": "Repositorio Url",
+            "type": "string"
+          },
+          "tiene_pdf": {
+            "title": "Tiene Pdf",
+            "type": "boolean"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "repositorio_url",
+          "proyecto_url",
+          "presentacion_url",
+          "tiene_pdf",
+          "entregado_en"
+        ],
+        "title": "Entrega",
+        "type": "object"
+      },
+      "EntregaAdmin": {
+        "properties": {
+          "codigo": {
+            "title": "Codigo",
+            "type": "string"
+          },
+          "entregado_en": {
+            "format": "date-time",
+            "title": "Entregado En",
+            "type": "string"
+          },
+          "equipo": {
+            "title": "Equipo",
+            "type": "string"
+          },
+          "equipo_id": {
+            "title": "Equipo Id",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "notas": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notas"
+          },
+          "presentacion_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Presentacion Url"
+          },
+          "proyecto_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proyecto Url"
+          },
+          "repositorio_url": {
+            "title": "Repositorio Url",
+            "type": "string"
+          },
+          "revisado_en": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revisado En"
+          },
+          "tiene_pdf": {
+            "title": "Tiene Pdf",
+            "type": "boolean"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "repositorio_url",
+          "proyecto_url",
+          "presentacion_url",
+          "tiene_pdf",
+          "entregado_en",
+          "equipo_id",
+          "equipo",
+          "codigo",
+          "revisado_en",
+          "notas"
+        ],
+        "title": "EntregaAdmin",
+        "type": "object"
+      },
+      "EquipoEnLista": {
+        "properties": {
+          "codigo": {
+            "title": "Codigo",
+            "type": "string"
+          },
+          "creado_en": {
+            "format": "date-time",
+            "title": "Creado En",
+            "type": "string"
+          },
+          "estado": {
+            "enum": [
+              "pendiente",
+              "en_revision",
+              "confirmada",
+              "rechazada"
+            ],
+            "title": "Estado",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "lider_celular": {
+            "title": "Lider Celular",
+            "type": "string"
+          },
+          "lider_correo": {
+            "title": "Lider Correo",
+            "type": "string"
+          },
+          "lider_nombre": {
+            "title": "Lider Nombre",
+            "type": "string"
+          },
+          "nombre": {
+            "title": "Nombre",
+            "type": "string"
+          },
+          "personas": {
+            "title": "Personas",
+            "type": "integer"
+          },
+          "repetido": {
+            "title": "Repetido",
+            "type": "boolean"
+          },
+          "semestre": {
+            "title": "Semestre",
+            "type": "integer"
+          },
+          "subido_en": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subido En"
+          },
+          "universidad": {
+            "title": "Universidad",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "codigo",
+          "nombre",
+          "universidad",
+          "semestre",
+          "lider_nombre",
+          "lider_correo",
+          "lider_celular",
+          "estado",
+          "creado_en",
+          "personas",
+          "subido_en",
+          "repetido"
+        ],
+        "title": "EquipoEnLista",
+        "type": "object"
+      },
+      "EventoPublico": {
+        "description": "`fechas` es null mientras un Admin no las confirme en Ajustes.",
+        "properties": {
+          "ahora": {
+            "format": "date-time",
+            "title": "Ahora",
+            "type": "string"
+          },
+          "fase": {
+            "enum": [
+              "preparacion",
+              "proximamente",
+              "inscripcion",
+              "previa",
+              "evento",
+              "cierre",
+              "terminado"
+            ],
+            "title": "Fase",
+            "type": "string"
+          },
+          "fechas": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DatosEvento"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "textos": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Solo los textos confirmados",
+            "title": "Textos",
+            "type": "object"
+          }
+        },
+        "required": [
+          "fase",
+          "ahora",
+          "fechas",
+          "textos"
+        ],
+        "title": "EventoPublico",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "ListaEquipos": {
+        "properties": {
+          "equipos": {
+            "items": {
+              "$ref": "#/components/schemas/EquipoEnLista"
+            },
+            "title": "Equipos",
+            "type": "array"
+          },
+          "totales": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Totales",
+            "type": "object"
+          }
+        },
+        "required": [
+          "totales",
+          "equipos"
+        ],
+        "title": "ListaEquipos",
+        "type": "object"
+      },
+      "ListaRoles": {
+        "properties": {
+          "permisos": {
+            "items": {
+              "$ref": "#/components/schemas/Permiso"
+            },
+            "title": "Permisos",
+            "type": "array"
+          },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/Rol"
+            },
+            "title": "Roles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "roles",
+          "permisos"
+        ],
+        "title": "ListaRoles",
+        "type": "object"
+      },
+      "MiEquipo": {
+        "properties": {
+          "codigo": {
+            "title": "Codigo",
+            "type": "string"
+          },
+          "creado_en": {
+            "format": "date-time",
+            "title": "Creado En",
+            "type": "string"
+          },
+          "estado": {
+            "enum": [
+              "pendiente",
+              "en_revision",
+              "confirmada",
+              "rechazada"
+            ],
+            "title": "Estado",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "integrantes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Integrantes",
+            "type": "array"
+          },
+          "lider_celular": {
+            "title": "Lider Celular",
+            "type": "string"
+          },
+          "lider_correo": {
+            "title": "Lider Correo",
+            "type": "string"
+          },
+          "lider_nombre": {
+            "title": "Lider Nombre",
+            "type": "string"
+          },
+          "motivo_rechazo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo Rechazo"
+          },
+          "nombre": {
+            "title": "Nombre",
+            "type": "string"
+          },
+          "plazo_comprobante": {
+            "format": "date-time",
+            "title": "Plazo Comprobante",
+            "type": "string"
+          },
+          "puede_corregir": {
+            "title": "Puede Corregir",
+            "type": "boolean"
+          },
+          "puede_subir": {
+            "title": "Puede Subir",
+            "type": "boolean"
+          },
+          "semestre": {
+            "title": "Semestre",
+            "type": "integer"
+          },
+          "universidad": {
+            "title": "Universidad",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "codigo",
+          "nombre",
+          "universidad",
+          "semestre",
+          "lider_nombre",
+          "lider_correo",
+          "lider_celular",
+          "estado",
+          "creado_en",
+          "integrantes",
+          "motivo_rechazo",
+          "plazo_comprobante",
+          "puede_subir",
+          "puede_corregir"
+        ],
+        "title": "MiEquipo",
+        "type": "object"
+      },
+      "Motivo": {
+        "properties": {
+          "motivo": {
+            "maxLength": 2000,
+            "title": "Motivo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "motivo"
+        ],
+        "title": "Motivo",
+        "type": "object"
+      },
+      "Movimiento": {
+        "properties": {
+          "accion": {
+            "title": "Accion",
+            "type": "string"
+          },
+          "creado_en": {
+            "format": "date-time",
+            "title": "Creado En",
+            "type": "string"
+          },
+          "motivo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo"
+          },
+          "quien": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quien"
+          }
+        },
+        "required": [
+          "accion",
+          "motivo",
+          "creado_en",
+          "quien"
+        ],
+        "title": "Movimiento",
+        "type": "object"
+      },
+      "NuevaCuenta": {
+        "properties": {
+          "clave": {
+            "maxLength": 200,
+            "title": "Clave",
+            "type": "string"
+          },
+          "correo": {
+            "maxLength": 300,
+            "title": "Correo",
+            "type": "string"
+          },
+          "nombre": {
+            "maxLength": 300,
+            "title": "Nombre",
+            "type": "string"
+          },
+          "rol": {
+            "maxLength": 30,
+            "title": "Rol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "correo",
+          "nombre",
+          "rol",
+          "clave"
+        ],
+        "title": "NuevaCuenta",
+        "type": "object"
+      },
+      "NuevoEquipo": {
+        "properties": {
+          "acepta": {
+            "default": false,
+            "title": "Acepta",
+            "type": "boolean"
+          },
+          "integrantes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Integrantes",
+            "type": "array"
+          },
+          "lider_celular": {
+            "maxLength": 50,
+            "title": "Lider Celular",
+            "type": "string"
+          },
+          "lider_nombre": {
+            "maxLength": 500,
+            "title": "Lider Nombre",
+            "type": "string"
+          },
+          "nombre": {
+            "maxLength": 300,
+            "title": "Nombre",
+            "type": "string"
+          },
+          "semestre": {
+            "title": "Semestre",
+            "type": "integer"
+          },
+          "universidad": {
+            "maxLength": 500,
+            "title": "Universidad",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nombre",
+          "universidad",
+          "semestre",
+          "lider_nombre",
+          "lider_celular"
+        ],
+        "title": "NuevoEquipo",
+        "type": "object"
+      },
+      "Parametro": {
+        "properties": {
+          "clave": {
+            "title": "Clave",
+            "type": "string"
+          },
+          "descripcion": {
+            "title": "Descripcion",
+            "type": "string"
+          },
+          "maximo": {
+            "title": "Maximo",
+            "type": "integer"
+          },
+          "minimo": {
+            "title": "Minimo",
+            "type": "integer"
+          },
+          "valor": {
+            "title": "Valor",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "clave",
+          "valor",
+          "minimo",
+          "maximo",
+          "descripcion"
+        ],
+        "title": "Parametro",
+        "type": "object"
+      },
+      "PedirCodigo": {
+        "properties": {
+          "correo": {
+            "maxLength": 300,
+            "title": "Correo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "correo"
+        ],
+        "title": "PedirCodigo",
+        "type": "object"
+      },
+      "Permiso": {
+        "properties": {
+          "descripcion": {
+            "title": "Descripcion",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "descripcion"
+        ],
+        "title": "Permiso",
+        "type": "object"
+      },
+      "RespuestaSalud": {
+        "properties": {
+          "estado": {
+            "enum": [
+              "ok",
+              "falla"
+            ],
+            "title": "Estado",
+            "type": "string"
+          },
+          "partes": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "title": "Partes",
+            "type": "object"
+          }
+        },
+        "required": [
+          "estado",
+          "partes"
+        ],
+        "title": "RespuestaSalud",
+        "type": "object"
+      },
+      "RetoAdmin": {
+        "properties": {
+          "cuerpo": {
+            "title": "Cuerpo",
+            "type": "string"
+          },
+          "liberado_en": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Liberado En"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "titulo",
+          "cuerpo",
+          "liberado_en"
+        ],
+        "title": "RetoAdmin",
+        "type": "object"
+      },
+      "RetoPublico": {
+        "properties": {
+          "cuerpo": {
+            "title": "Cuerpo",
+            "type": "string"
+          },
+          "liberado_en": {
+            "format": "date-time",
+            "title": "Liberado En",
+            "type": "string"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "titulo",
+          "cuerpo",
+          "liberado_en"
+        ],
+        "title": "RetoPublico",
+        "type": "object"
+      },
+      "RevisarEntrega": {
+        "properties": {
+          "notas": {
+            "default": "",
+            "maxLength": 20000,
+            "title": "Notas",
+            "type": "string"
+          },
+          "revisada": {
+            "default": true,
+            "title": "Revisada",
+            "type": "boolean"
+          }
+        },
+        "title": "RevisarEntrega",
+        "type": "object"
+      },
+      "Rol": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "nombre": {
+            "title": "Nombre",
+            "type": "string"
+          },
+          "permisos": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Permisos",
+            "type": "array"
+          },
+          "segundo_factor": {
+            "title": "Segundo Factor",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "nombre",
+          "segundo_factor",
+          "permisos"
+        ],
+        "title": "Rol",
+        "type": "object"
+      },
+      "SesionActual": {
+        "properties": {
+          "correo": {
+            "title": "Correo",
+            "type": "string"
+          },
+          "debe_cambiar_clave": {
+            "default": false,
+            "title": "Debe Cambiar Clave",
+            "type": "boolean"
+          },
+          "nombre": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nombre"
+          },
+          "permisos": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Permisos",
+            "type": "array"
+          },
+          "rol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rol"
+          },
+          "tipo": {
+            "enum": [
+              "lider",
+              "organizador"
+            ],
+            "title": "Tipo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tipo",
+          "correo"
+        ],
+        "title": "SesionActual",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "Hatary Shunko Innovation",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/admin/avisos": {
+      "get": {
+        "operationId": "listar_avisos_api_admin_avisos_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AvisoAdmin"
+                  },
+                  "title": "Response Listar Avisos Api Admin Avisos Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Listar Avisos",
+        "tags": [
+          "administración"
+        ]
+      },
+      "post": {
+        "operationId": "crear_aviso_api_admin_avisos_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntradaAviso"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Crear Aviso",
+        "tags": [
+          "administración"
+        ]
+      }
+    },
+    "/api/admin/avisos/{aviso_id}": {
+      "patch": {
+        "operationId": "editar_aviso_api_admin_avisos__aviso_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "aviso_id",
+            "required": true,
+            "schema": {
+              "title": "Aviso Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntradaAviso"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Editar Aviso",
+        "tags": [
+          "administración"
+        ]
+      }
+    },
+    "/api/admin/comprobantes/{comprobante_id}/aprobar": {
+      "post": {
+        "operationId": "aprobar_api_admin_comprobantes__comprobante_id__aprobar_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "comprobante_id",
+            "required": true,
+            "schema": {
+              "title": "Comprobante Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Aprobar",
+        "tags": [
+          "administración"
+        ]
+      }
+    },
+    "/api/admin/comprobantes/{comprobante_id}/archivo": {
+      "get": {
+        "operationId": "ver_comprobante_api_admin_comprobantes__comprobante_id__archivo_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "comprobante_id",
+            "required": true,
+            "schema": {
+              "title": "Comprobante Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ver Comprobante",
+        "tags": [
+          "administración"
+        ]
+      }
+    },
+    "/api/admin/comprobantes/{comprobante_id}/rechazar": {
+      "post": {
+        "operationId": "rechazar_api_admin_comprobantes__comprobante_id__rechazar_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "comprobante_id",
+            "required": true,
+            "schema": {
+              "title": "Comprobante Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Motivo"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rechazar",
+        "tags": [
+          "administración"
+        ]
+      }
+    },
+    "/api/admin/contenido": {
+      "get": {
+        "operationId": "listar_contenido_api_admin_contenido_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Contenido"
+                  },
+                  "title": "Response Listar Contenido Api Admin Contenido Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Listar Contenido",
+        "tags": [
+          "administración"
+        ]
+      }
+    },
+    "/api/admin/contenido/{clave}": {
+      "put": {
+        "operationId": "guardar_contenido_api_admin_contenido__clave__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "clave",
+            "required": true,
+            "schema": {
+              "title": "Clave",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntradaContenido"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Guardar Contenido",
+        "tags": [
+          "administración"
+        ]
+      }
+    },
+    "/api/admin/cuentas": {
+      "get": {
+        "operationId": "listar_cuentas_api_admin_cuentas_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Cuenta"
+                  },
+                  "title": "Response Listar Cuentas Api Admin Cuentas Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Listar Cuentas",
+        "tags": [
+          "administración"
+        ]
+      },
+      "post": {
+        "operationId": "crear_cuenta_api_admin_cuentas_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NuevaCuenta"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Crear Cuenta",
+        "tags": [
+          "administración"
+        ]
+      }
+    },
+    "/api/admin/cuentas/{cuenta_id}": {
+      "patch": {
+        "operationId": "editar_cuenta_api_admin_cuentas__cuenta_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cuenta_id",
+            "required": true,
+            "schema": {
+              "title": "Cuenta Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CambiosCuenta"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Editar Cuenta",
+        "tags": [
+          "administración"
+        ]
+      }
+    },
+    "/api/admin/entregas": {
+      "get": {
+        "operationId": "listar_entregas_api_admin_entregas_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EntregaAdmin"
+                  },
+                  "title": "Response Listar Entregas Api Admin Entregas Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Listar Entregas",
+        "tags": [
+          "administración"
+        ]
+      }
+    },
+    "/api/admin/entregas/{entrega_id}": {
+      "patch": {
+        "operationId": "revisar_entrega_api_admin_entregas__entrega_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entrega_id",
+            "required": true,
+            "schema": {
+              "title": "Entrega Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevisarEntrega"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Revisar Entrega",
+        "tags": [
+          "administración"
+        ]
+      }
+    },
+    "/api/admin/entregas/{entrega_id}/presentacion": {
+      "get": {
+        "operationId": "ver_presentacion_api_admin_entregas__entrega_id__presentacion_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entrega_id",
+            "required": true,
+            "schema": {
+              "title": "Entrega Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ver Presentacion",
+        "tags": [
+          "administración"
+        ]
+      }
+    },
+    "/api/admin/equipos": {
+      "get": {
+        "operationId": "listar_equipos_api_admin_equipos_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "buscar",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Buscar",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "estado",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "pendiente",
+                    "en_revision",
+                    "confirmada",
+                    "rechazada"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Estado"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListaEquipos"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Listar Equipos",
+        "tags": [
+          "administración"
+        ]
+      }
+    },
+    "/api/admin/equipos.xlsx": {
+      "get": {
+        "operationId": "descargar_excel_api_admin_equipos_xlsx_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Descargar Excel",
+        "tags": [
+          "administración"
+        ]
+      }
+    },
+    "/api/admin/equipos/{equipo_id}": {
+      "get": {
+        "operationId": "ver_equipo_api_admin_equipos__equipo_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "equipo_id",
+            "required": true,
+            "schema": {
+              "title": "Equipo Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetalleEquipo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ver Equipo",
+        "tags": [
+          "administración"
+        ]
+      }
+    },
+    "/api/admin/equipos/{equipo_id}/correo": {
+      "patch": {
+        "operationId": "cambiar_correo_api_admin_equipos__equipo_id__correo_patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "equipo_id",
+            "required": true,
+            "schema": {
+              "title": "Equipo Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorreoNuevo"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cambiar Correo",
+        "tags": [
+          "administración"
+        ]
+      }
+    },
+    "/api/admin/equipos/{equipo_id}/reabrir": {
+      "post": {
+        "operationId": "reabrir_api_admin_equipos__equipo_id__reabrir_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "equipo_id",
+            "required": true,
+            "schema": {
+              "title": "Equipo Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Motivo"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reabrir",
+        "tags": [
+          "administración"
+        ]
+      }
+    },
+    "/api/admin/evento": {
+      "get": {
+        "operationId": "ver_evento_api_admin_evento_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/DatosEvento"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Ver Evento Api Admin Evento Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Ver Evento",
+        "tags": [
+          "administración"
+        ]
+      },
+      "patch": {
+        "operationId": "guardar_evento_api_admin_evento_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DatosEvento"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatosEvento"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Guardar Evento",
+        "tags": [
+          "administración"
+        ]
+      }
+    },
+    "/api/admin/parametros": {
+      "get": {
+        "operationId": "listar_parametros_api_admin_parametros_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Parametro"
+                  },
+                  "title": "Response Listar Parametros Api Admin Parametros Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Listar Parametros",
+        "tags": [
+          "administración"
+        ]
+      }
+    },
+    "/api/admin/parametros/{clave}": {
+      "put": {
+        "operationId": "guardar_parametro_api_admin_parametros__clave__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "clave",
+            "required": true,
+            "schema": {
+              "title": "Clave",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntradaParametro"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Guardar Parametro",
+        "tags": [
+          "administración"
+        ]
+      }
+    },
+    "/api/admin/reto": {
+      "get": {
+        "operationId": "ver_reto_api_admin_reto_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/RetoAdmin"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Ver Reto Api Admin Reto Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Ver Reto",
+        "tags": [
+          "administración"
+        ]
+      },
+      "put": {
+        "operationId": "guardar_reto_api_admin_reto_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntradaReto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Guardar Reto",
+        "tags": [
+          "administración"
+        ]
+      }
+    },
+    "/api/admin/reto/liberar": {
+      "post": {
+        "operationId": "liberar_reto_api_admin_reto_liberar_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Liberar Reto",
+        "tags": [
+          "administración"
+        ]
+      }
+    },
+    "/api/admin/roles": {
+      "get": {
+        "operationId": "listar_roles_api_admin_roles_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListaRoles"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Listar Roles",
+        "tags": [
+          "administración"
+        ]
+      }
+    },
+    "/api/admin/roles/{rol_id}": {
+      "delete": {
+        "operationId": "borrar_rol_api_admin_roles__rol_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rol_id",
+            "required": true,
+            "schema": {
+              "title": "Rol Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Borrar Rol",
+        "tags": [
+          "administración"
+        ]
+      },
+      "put": {
+        "operationId": "guardar_rol_api_admin_roles__rol_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rol_id",
+            "required": true,
+            "schema": {
+              "title": "Rol Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntradaRol"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Guardar Rol",
+        "tags": [
+          "administración"
+        ]
+      }
+    },
+    "/api/avisos": {
+      "get": {
+        "operationId": "avisos_api_avisos_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AvisoPublico"
+                  },
+                  "title": "Response Avisos Api Avisos Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Avisos",
+        "tags": [
+          "equipo"
+        ]
+      }
+    },
+    "/api/equipo": {
+      "delete": {
+        "operationId": "retirar_api_equipo_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Retirar",
+        "tags": [
+          "equipo"
+        ]
+      },
+      "get": {
+        "operationId": "ver_api_equipo_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MiEquipo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Ver",
+        "tags": [
+          "equipo"
+        ]
+      },
+      "patch": {
+        "operationId": "corregir_api_equipo_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntradaEquipo"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MiEquipo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Corregir",
+        "tags": [
+          "equipo"
+        ]
+      },
+      "post": {
+        "operationId": "inscribir_api_equipo_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NuevoEquipo"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MiEquipo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Inscribir",
+        "tags": [
+          "equipo"
+        ]
+      }
+    },
+    "/api/equipo/comprobante": {
+      "post": {
+        "operationId": "comprobante_api_equipo_comprobante_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_comprobante_api_equipo_comprobante_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Comprobante",
+        "tags": [
+          "equipo"
+        ]
+      }
+    },
+    "/api/equipo/entregas": {
+      "get": {
+        "operationId": "entregas_api_equipo_entregas_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Entrega"
+                  },
+                  "title": "Response Entregas Api Equipo Entregas Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Entregas",
+        "tags": [
+          "equipo"
+        ]
+      },
+      "post": {
+        "operationId": "entregar_api_equipo_entregas_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_entregar_api_equipo_entregas_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Entregar",
+        "tags": [
+          "equipo"
+        ]
+      }
+    },
+    "/api/equipos/nombre-disponible": {
+      "get": {
+        "operationId": "ver_nombre_api_equipos_nombre_disponible_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "nombre",
+            "required": true,
+            "schema": {
+              "title": "Nombre",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Disponible"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ver Nombre",
+        "tags": [
+          "público"
+        ]
+      }
+    },
+    "/api/evento": {
+      "get": {
+        "operationId": "ver_evento_api_evento_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventoPublico"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Ver Evento",
+        "tags": [
+          "público"
+        ]
+      }
+    },
+    "/api/reto": {
+      "get": {
+        "operationId": "reto_api_reto_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetoPublico"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Reto",
+        "tags": [
+          "equipo"
+        ]
+      }
+    },
+    "/api/salud": {
+      "get": {
+        "operationId": "obtener_salud_api_salud_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaSalud"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaSalud"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Obtener Salud",
+        "tags": [
+          "salud"
+        ]
+      }
+    },
+    "/api/sesion": {
+      "delete": {
+        "operationId": "salir_api_sesion_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Salir",
+        "tags": [
+          "sesión"
+        ]
+      },
+      "get": {
+        "operationId": "quien_soy_api_sesion_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SesionActual"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Quien Soy",
+        "tags": [
+          "sesión"
+        ]
+      }
+    },
+    "/api/sesion/admin": {
+      "post": {
+        "description": "Con segundo factor, la primera respuesta es 401 `codigo_requerido` y se repite con el código.",
+        "operationId": "entrar_admin_api_sesion_admin_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntrarAdmin"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Entrar Admin",
+        "tags": [
+          "sesión"
+        ]
+      }
+    },
+    "/api/sesion/clave": {
+      "post": {
+        "operationId": "cambiar_clave_api_sesion_clave_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CambiarClave"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cambiar Clave",
+        "tags": [
+          "sesión"
+        ]
+      }
+    },
+    "/api/sesion/codigo": {
+      "post": {
+        "operationId": "pedir_codigo_api_sesion_codigo_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedirCodigo"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pedir Codigo",
+        "tags": [
+          "sesión"
+        ]
+      }
+    },
+    "/api/sesion/lider": {
+      "post": {
+        "operationId": "entrar_lider_api_sesion_lider_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntrarLider"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Entrar Lider",
+        "tags": [
+          "sesión"
+        ]
+      }
+    }
+  }
+}

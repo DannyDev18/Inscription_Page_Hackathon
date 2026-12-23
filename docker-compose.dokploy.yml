@@ -1,0 +1,115 @@
+x-backend: &backend
+  build: ./backend
+  restart: unless-stopped
+  environment: &entorno-backend
+    ENTORNO: ${ENTORNO:-produccion}
+    SITE_URL: ${SITE_URL:?}
+    CLAVE_SECRETA: ${CLAVE_SECRETA:?}
+    DATABASE_URL: postgresql+psycopg://hatary:${POSTGRES_PASSWORD:?}@hatary-db:5432/hatary
+    RUTA_ARCHIVOS: /datos/archivos
+    SMTP_HOST: ${SMTP_HOST:?}
+    SMTP_PORT: ${SMTP_PORT:-587}
+    SMTP_USER: ${SMTP_USER:?}
+    SMTP_PASS: ${SMTP_PASS:?}
+    CORREO_REMITENTE: ${CORREO_REMITENTE:?}
+    TZ: America/Guayaquil
+  volumes:
+    - hatary_archivos:/datos/archivos
+
+services:
+  hatary-web:
+    build: ./frontend
+    restart: unless-stopped
+    environment:
+      SITE_URL: ${SITE_URL:?}
+      RUTA_PANEL: ${RUTA_PANEL:?}
+      TZ: America/Guayaquil
+    depends_on:
+      hatary-api:
+        condition: service_healthy
+    mem_limit: 512m
+    networks:
+      default: null
+      dokploy-network: null
+
+  hatary-api:
+    <<: *backend
+    environment:
+      <<: *entorno-backend
+      ADMIN_CORREO: ${ADMIN_CORREO:-}
+      ADMIN_CLAVE_INICIAL: ${ADMIN_CLAVE_INICIAL:-}
+    depends_on:
+      hatary-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/salud', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+    mem_limit: 512m
+
+  hatary-tareas:
+    <<: *backend
+    command: ["python", "-m", "app.tareas"]
+    depends_on:
+      hatary-api:
+        condition: service_healthy
+    mem_limit: 192m
+
+  hatary-db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: hatary
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: hatary
+    volumes:
+      - hatary_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hatary -d hatary"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    mem_limit: 512m
+
+  hatary-respaldo:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      PGHOST: hatary-db
+      PGUSER: hatary
+      PGPASSWORD: ${POSTGRES_PASSWORD:?}
+      PGDATABASE: hatary
+    volumes:
+      - hatary_archivos:/archivos:ro
+      - hatary_respaldos:/respaldos
+    depends_on:
+      hatary-db:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while true; do
+          f=$$(date +%Y%m%d-%H%M)
+          if pg_dump -Fc -f /respaldos/tmp.dump && tar -czf /respaldos/tmp.tgz -C /archivos .; then
+            mv /respaldos/tmp.dump /respaldos/base-$$f.dump
+            mv /respaldos/tmp.tgz /respaldos/archivos-$$f.tgz
+            find /respaldos -type f -mtime +14 -delete
+            echo "respaldo $$f listo"
+          else
+            echo "ERROR: fallo el respaldo $$f" >&2
+          fi
+          sleep 43200
+        done
+    mem_limit: 128m
+
+volumes:
+  hatary_db:
+  hatary_archivos:
+  hatary_respaldos:
+
+networks:
+  default: {}
+  dokploy-network:
+    external: true
