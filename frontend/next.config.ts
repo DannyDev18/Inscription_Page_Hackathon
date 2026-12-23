@@ -8,8 +8,8 @@ const politica = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' blob: data:",
   "frame-src blob:",
-  // El visor de PDF del navegador vuelve a pedir el archivo blob
-  "connect-src 'self' blob:",
+  // El visor de PDF del navegador vuelve a pedir el archivo blob; el mapa de la portada viene de OpenFreeMap
+  "connect-src 'self' blob: https://tiles.openfreemap.org",
   "form-action 'self'",
   "frame-ancestors 'none'",
   "base-uri 'self'",

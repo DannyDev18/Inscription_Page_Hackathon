@@ -26,7 +26,7 @@ docker compose -f docker-compose.dokploy.yml -f docker-compose.dev.yml exec hata
 
 ## Primeros pasos en el panel
 
-1. Con `ADMIN_CORREO` y `ADMIN_CLAVE_INICIAL` en el entorno, el primer arranque crea la cuenta Admin. Entra en `/admin` y cambia la contraseña; después borra esas dos variables.
+1. Con `ADMIN_CORREO` y `ADMIN_CLAVE_INICIAL` en el entorno, el primer arranque crea la cuenta Admin. Entra por `/<RUTA_PANEL>` (la dirección secreta de tu `.env`; `/admin` solo responde después de pasar por ella) y cambia la contraseña; después borra esas dos variables.
 2. En **Ajustes**, guarda las fechas, el costo y el tamaño de los equipos. Sin eso, las inscripciones no abren.
 3. En **Textos**, completa y confirma lo que se publica: formas de pago, reglas, uso de los datos, contacto. Lo que no esté confirmado no aparece.
 4. En **Cuentas**, crea una cuenta por persona y ajusta los permisos de cada rol. Cuando el correo esté probado, activa el código por correo para Admin y Finanzas.

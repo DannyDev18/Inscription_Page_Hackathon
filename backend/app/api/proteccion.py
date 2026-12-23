@@ -3,6 +3,7 @@
 import time
 from collections import deque
 from threading import Lock
+from urllib.parse import urlsplit
 
 from fastapi import Request
 from fastapi.responses import JSONResponse
@@ -56,10 +57,20 @@ def ip_de(request: Request) -> str:
     return request.headers.get("cf-connecting-ip") or "local"
 
 
+def origenes_de(sitio: str) -> set[str]:
+    """En local, el navegador puede entrar por localhost o por 127.0.0.1: es el mismo equipo."""
+    partes = urlsplit(sitio)
+    locales = ("localhost", "127.0.0.1")
+    if partes.hostname not in locales:
+        return {sitio}
+    puerto = f":{partes.port}" if partes.port else ""
+    return {f"{partes.scheme}://{nombre}{puerto}" for nombre in locales}
+
+
 class Proteccion:
     def __init__(self, app: ASGIApp, *, sitio: str) -> None:
         self._app = app
-        self._sitio = sitio
+        self._origenes = origenes_de(sitio)
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -73,7 +84,7 @@ class Proteccion:
             await send(mensaje)
 
         entrada = Headers(scope=scope)
-        if scope["method"] not in ("GET", "HEAD", "OPTIONS") and entrada.get("origin") != self._sitio:
+        if scope["method"] not in ("GET", "HEAD", "OPTIONS") and entrada.get("origin") not in self._origenes:
             cuerpo = {
                 "codigo": "origen_no_permitido",
                 "mensaje": "La petición no viene de esta página.",

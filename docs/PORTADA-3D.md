@@ -1,5 +1,7 @@
 # Portada cinematográfica en 3D: prompt adaptado a Hatary Shunko Innovation
 
+> **Propuesta anterior, reemplazada.** La portada construida sigue otro guion, descrito en la sección 13 de `ESPECIFICACION.md`. Este texto queda como referencia.
+
 Actúa como creative developer senior en WebGL y motion. Convierte la portada (`frontend/src/app/page.tsx`) en un recorrido de una sola página donde **un teclado mecánico iluminado en 3D** es el protagonista y todo avanza y retrocede con el scroll. El objetivo de la página no cambia: **que un equipo se inscriba**.
 
 Lee antes `AGENTS.md` y las secciones 5, 12 y 13 de `docs/ESPECIFICACION.md`, y las skills `gsap-react`, `gsap-timeline`, `gsap-scrolltrigger` y `gsap-performance`.

@@ -92,7 +92,8 @@ Dos aplicaciones en un repositorio: **Next.js solo muestra** y **FastAPI decide*
 | Parte | Elección | Uso |
 |---|---|---|
 | Frontend | Next.js 16 (App Router), TypeScript, Tailwind CSS 4 | Portada, formulario, panel del líder y panel de administración |
-| Animación | GSAP, `@gsap/react`, ScrollTrigger | Solo en la portada |
+| Animación | GSAP, `@gsap/react`, ScrollTrigger, Lenis | Solo en la portada |
+| 3D | `three`, `@react-three/fiber`, `drei` y `postprocessing` | Solo en la portada, cargado aparte |
 | Backend | Python 3.13 y **FastAPI** | API, reglas y permisos |
 | Validación | Pydantic 2 | Entrada, salida y configuración |
 | Base de datos | PostgreSQL 17, SQLAlchemy 2 y Alembic | Datos y migraciones |
@@ -118,7 +119,8 @@ mkdir hatary-shunko && cd hatary-shunko && git init
 
 npx create-next-app@latest frontend --typescript --tailwind --eslint --app --src-dir --disable-git
 cd frontend
-npm i gsap @gsap/react openapi-fetch server-only
+npm i gsap @gsap/react lenis openapi-fetch server-only
+npm i three@0.187 @react-three/fiber @react-three/drei @react-three/postprocessing postprocessing
 npm i -D openapi-typescript vitest @playwright/test
 cd ..
 npx skills add https://github.com/greensock/gsap-skills
@@ -175,7 +177,7 @@ hatary-shunko/
         admin/ingresar/, admin/clave/  correo, contraseña y cambio de contraseña
         admin/(panel)/equipos/, equipos/[id]/
         admin/(panel)/avisos/, reto/, entregas/, ajustes/, contenido/, cuentas/
-      components/landing/              secciones con GSAP
+      components/landing-cine/         portada: escenas y teclado 3D
       components/teclas.ts, Teclado.tsx  teclado y placa del equipo
       components/*.tsx                 botones, campos y piezas compartidas
       lib/api/                         cliente y tipos generados
@@ -595,6 +597,7 @@ Los cambios de estado usan `update ... where estado = 'en_revision'` y comprueba
 
 ## 9. Panel de administración
 
+- **Cómo se llega:** ninguna página lo enlaza y `/admin` responde 404 hasta que el navegador pasa por la dirección secreta `/<RUTA_PANEL>`, que abre el ingreso y lo recuerda 30 días. Solo oculta el panel: la protección sigue siendo el ingreso y los permisos.
 - **Dónde:** `/admin`. Desde aquí el Admin aprueba inscripciones, publica avisos, libera el reto, revisa entregas, cambia fechas y costo, y gestiona cuentas. Cada acción la ejecuta y autoriza el backend.
 - **Acceso:** el correo es el usuario, con contraseña de 12 caracteres o más. Las cuentas las crea un Admin; no hay registro público. Máximo 5 intentos fallidos en 15 minutos. El segundo factor es un código por correo que se activa por rol en `/admin/cuentas`: actívalo para Admin y Finanzas cuando el envío de correos esté probado.
 - **Dos accesos separados:** el código por correo de los líderes se rechaza si el correo es de un organizador. Si no, se podría entrar al panel sin contraseña.
@@ -641,7 +644,7 @@ La página `/uso-de-datos` debe decir:
 - [ ] Un Organizador recibe 403 al pedir un comprobante.
 - [ ] El contenedor de Next no recibe la contraseña de la base, las claves SMTP ni el volumen de archivos.
 - [ ] `hatary-api` y `hatary-db` no están en `dokploy-network`: solo se llega a ellos por la red interna.
-- [ ] Las peticiones que cambian datos exigen un `Origin` igual a `SITE_URL`.
+- [ ] Las peticiones que cambian datos exigen un `Origin` igual a `SITE_URL`. Si `SITE_URL` es local, `localhost` y `127.0.0.1` cuentan como el mismo sitio.
 - [ ] Límite de intentos por IP y correo en códigos, inscripción e ingreso. La IP real se toma de `CF-Connecting-IP`, válida porque todo entra por el túnel.
 - [ ] Los errores de ingreso no revelan si un correo existe.
 - [ ] Cabeceras CSP, HSTS, `nosniff` y `frame-ancestors 'none'`.
@@ -692,8 +695,8 @@ Sale del banner publicitario: un teclado de noche, luz azul, titular condensado 
 | `--alerta` / `--exito` | `#ff9494` / `#5fe0a8` | Solo errores y estados |
 
 - **Letra:** Anton en titulares, Poppins en texto y Nothing You Could Do solo para la última palabra del nombre. Archivos locales con `next/font`.
-- **Etiqueta:** los títulos de sección usan la píldora con bloque inclinado del banner (`.etiqueta`).
-- **Teclado:** la distribución está en `components/teclas.ts` y el dibujo en `components/Teclado.tsx`. Es SVG propio; no usar fotos genéricas de teclados.
+- **Etiqueta:** el rótulo pequeño de cada sección usa la píldora con bloque inclinado del banner (`.etiqueta`); el titular grande va en Anton.
+- **Teclado:** la distribución está en `components/teclas.ts` y el dibujo en `components/Teclado.tsx` (SVG) y `components/landing-cine/Teclado3D.tsx`. Son propios; no usar fotos genéricas de teclados.
 - **Logos:** Célula Académica, FISEI y UTA en archivos originales, sin redibujar ni recolorear.
 - **Estados:** siempre con texto, no solo con color.
 
@@ -713,32 +716,53 @@ Las skills instaladas traen estas guías. El agente debe leerlas antes de animar
 
 ### Secciones y movimiento
 
-| # | Sección | Contenido | Movimiento |
+El teclado es un objeto 3D procedural, el mismo de principio a fin. Todo avanza y retrocede con el scroll.
+
+| # | Sección | Alto | Movimiento |
 |---|---|---|---|
-| 1 | Inicio | Nombre, fecha, lugar, botón según la fase | El teclado escribe el nombre al cargar, una vez |
-| 2 | Cómo funciona | Significado del nombre, quién participa, tres pasos | **Momento principal:** el teclado se endereza y escribe EQUIPO, RETO y ENTREGA al avanzar |
-| 3 | Costo e inscripción | Costo, formas de pago, fecha límite, pasos | Ninguno |
-| 4 | Agenda | Dos días | Ninguno |
-| 5 | Reglas y evaluación | Reglas clave, criterios con su peso | Barras de criterios crecen una vez |
-| 6 | Premios | Solo si están confirmados | Ninguno |
-| 7 | Jurado y auspiciantes | Nombres y logos confirmados | Ninguno |
-| 8 | Edición anterior | Fotos con descripción | Galería horizontal con scroll nativo |
-| 9 | Sede y contacto | Salas, mapa, teléfonos | Ninguno |
-| 10 | Preguntas y pie | Dudas, uso de datos, acceso de administración | Ninguno |
+| 1 | Inicio | 150vh | Al cargar, el teclado escribe el nombre (2,8 s) y queda flotando. Al bajar, la cámara se eleva |
+| 2 | Cómo funciona | 250vh | Vista cenital: escribe EQUIPO, RETO y ENTREGA; una tecla por integrante sale y se agrupa |
+| 3 | Costo e inscripción | 150vh | El costo llena la pantalla y los pasos se unen con una línea |
+| 4 | Placa del equipo | 120vh | Las teclas forman el nombre que se escribe. No se guarda |
+| 5 | Agenda | 100vh + 50vh por hito extra | La cámara recorre los hitos, de amanecer a noche |
+| 6 | Reglas y evaluación | Según el texto + 130vh | Plano técnico con cotas; luego, columnas de teclas según el peso |
+| 7 | Premios | 150vh | Podio: el primer lugar se revela al final |
+| 8 | Jurado, auspiciantes, categorías, fotos | Natural | Ninguno. Solo si hay datos |
+| 9 | Sede, cómo llegar y contacto | 140vh | El mapa real ocupa toda la pantalla y el panel va encima (en celular, debajo del panel, 380 px). El marcador cae una vez |
+| 10 | Preguntas | Natural | Teclado desenfocado al fondo |
+| 11 | Cierre | 100vh | La cámara llega a "entrar", que se hunde al pasar por el botón |
+
+Una sección sin datos confirmados no aparece y la película se ajusta sola.
 
 ### Reglas
-- Un solo momento fuerte. No poner "aparecer hacia arriba" en todas las secciones.
-- Registrar plugins una vez, en `components/landing/gsap.ts`. Componentes animados con `"use client"`.
+- Un foco de atención a la vez. Todo el código está en `components/landing-cine/`, en una carpeta plana.
+- `direccion.ts` tiene una sola línea de tiempo para cámara, teclado y luz de toda la página: así dos escenas nunca escriben el mismo valor. Los textos de cada sección se animan en su propio componente.
+- GSAP escribe en `estado.ts` y el lienzo lo lee en cada fotograma. Nada de `setState` por fotograma.
+- `distribuciones.ts` dice dónde va cada tecla en cada escena. Son funciones puras, con pruebas.
+- Registrar plugins una vez, en `landing-cine/movimiento.ts`. Componentes animados con `"use client"`.
 - `useGSAP` con `scope`, y `contextSafe` para eventos de clic.
 - Animar solo `transform` y `opacity`, por filas o grupos del SVG, no célula por célula.
 - ScrollTrigger en la línea de tiempo principal, nunca en animaciones hijas. No combinar `scrub` con `toggleActions`.
 - Crear los ScrollTrigger en el orden de la página y llamar `ScrollTrigger.refresh()` cuando carguen fuentes y fotos.
-- Fijar secciones solo desde 1024 px. En celular, versión simple.
+- Fijar escenas desde 768 px de ancho y 600 px de alto, con `position: sticky` y no con el pin de GSAP. En celular, el 3D va simplificado y sin fijar.
+- Sin tarjeta gráfica, sin WebGL o con ahorro de datos, queda el teclado SVG con entradas sencillas.
+- Si caen los fotogramas, primero se quita el postprocesado y después baja la resolución.
+- `three` se queda en 0.187 mientras `postprocessing` no admita 0.188.
 - Con `prefers-reduced-motion`, todo quieto y completo, usando `gsap.matchMedia()`.
-- El contenido debe leerse aunque falle el JavaScript. Sin scroll suavizado artificial. Sin `markers` en producción.
+- El contenido debe leerse aunque falle el JavaScript. El scroll se suaviza con Lenis solo en la portada. Sin `markers` en producción.
 - GSAP se carga solo en la portada, no en el formulario ni en los paneles.
 
-El ejemplo vivo es `components/landing/ComoFunciona.tsx`. La propuesta de portada en 3D está en `docs/PORTADA-3D.md` y no está construida.
+### Mapa de la sede
+- MapLibre con el estilo Positron de OpenFreeMap, sin clave. Se descarga solo al acercarse a la sección.
+- Los datos están en `/admin/contenido`: `direccion`, `ubicacion` (latitud, longitud) y `foto_sede`. El horario sale de las fechas del evento. Sin `ubicacion` confirmada, detrás del panel queda el dibujo de teclas en 3D.
+- `cartografia.ts` decide qué color de `globals.css` lleva cada capa. Una capa que no esté en su lista no se dibuja.
+- Las letras son Poppins en formato PBF, en `public/mapa/` (rangos 0-255, 256-511 y 8192-8447, hechos con `fontnik`). Otros caracteres se piden a OpenFreeMap en Noto Sans.
+- `next.config.ts` permite la conexión a `tiles.openfreemap.org` y a ningún otro sitio.
+- La ruta en Google Maps se abre desde la tarjeta del marcador. Si el mapa falla, el botón aparece en el panel.
+- Mientras el mapa cubre la pantalla, el 3D no se dibuja y el teclado cambia de escena sin que se vea.
+- La atribución debe quedar siempre visible.
+
+`docs/PORTADA-3D.md` es la propuesta anterior y se conserva como referencia.
 
 ---
 
@@ -851,6 +875,7 @@ services:
     restart: unless-stopped
     environment:
       SITE_URL: ${SITE_URL:?}
+      RUTA_PANEL: ${RUTA_PANEL:?}
       TZ: America/Guayaquil
     depends_on:
       hatary-api:

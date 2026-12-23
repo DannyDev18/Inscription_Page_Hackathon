@@ -22,6 +22,7 @@ services:
     restart: unless-stopped
     environment:
       SITE_URL: ${SITE_URL:?}
+      RUTA_PANEL: ${RUTA_PANEL:?}
       TZ: America/Guayaquil
     depends_on:
       hatary-api:

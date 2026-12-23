@@ -10,13 +10,16 @@ export default defineConfig({
     // Otra zona a propósito: las horas del evento siempre van en hora de Ecuador
     timezoneId: "Europe/Madrid",
     trace: "retain-on-failure",
+    // El Chromium completo usa la tarjeta gráfica. Sin ella, la portada se prueba en su versión sencilla
+    channel: "chromium",
+    launchOptions: { args: ["--enable-gpu"] },
   },
   testDir: "e2e",
   projects: [
     { name: "flujo", testMatch: "flujo.spec.ts", use: { viewport: { width: 1280, height: 800 } } },
     ...Object.entries(anchos).map(([name, [width, height]]) => ({
       name,
-      testMatch: "paginas.spec.ts",
+      testMatch: ["paginas.spec.ts", "cine.spec.ts", "panel.spec.ts"],
       // Las páginas se revisan con las fechas y textos que deja el flujo
       dependencies: ["flujo"],
       use: { viewport: { width, height } },

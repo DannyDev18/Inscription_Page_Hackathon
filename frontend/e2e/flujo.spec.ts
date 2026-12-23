@@ -59,6 +59,7 @@ test("un equipo se inscribe, paga, recibe el reto y entrega", async ({ browser }
   const lider = await abrir(browser, problemas);
 
   await test.step("sin sesión no se entra a los paneles", async () => {
+    await admin.goto("/panel-de-pruebas");
     await admin.goto("/admin/equipos");
     await expect(admin).toHaveURL(/\/admin\/ingresar$/);
     await lider.goto("/equipo");
@@ -294,7 +295,7 @@ test("un equipo se inscribe, paga, recibe el reto y entrega", async ({ browser }
     await expect(admin.getByText("Cuenta creada.")).toBeVisible();
 
     const mesa = await abrir(browser, problemas);
-    await mesa.goto("/admin/ingresar");
+    await mesa.goto("/panel-de-pruebas");
     await mesa.getByLabel("Correo").fill("mesa@pruebas.ec");
     await mesa.getByLabel("Contraseña").fill(CLAVE_INICIAL);
     const desde = Date.now() - 1000;

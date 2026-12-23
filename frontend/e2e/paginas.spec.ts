@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const RUTAS = ["/", "/inscripcion", "/ingresar", "/reglas", "/uso-de-datos", "/admin/ingresar", "/estado"];
+const RUTAS = ["/", "/inscripcion", "/ingresar", "/reglas", "/uso-de-datos", "/panel-de-pruebas", "/estado"];
 
 test("ninguna página se desborda ni lanza errores", async ({ page }) => {
   const problemas: string[] = [];
@@ -15,42 +15,21 @@ test("ninguna página se desborda ni lanza errores", async ({ page }) => {
   expect(problemas).toEqual([]);
 });
 
-test("la portada queda completa al recorrerla", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.locator(".por-teclear")).toHaveCount(0);
-  const alto = () => page.evaluate(() => document.documentElement.scrollHeight);
-  for (let y = 0; y < (await alto()); y += 400) {
-    await page.evaluate((destino) => window.scrollTo(0, destino), y);
-    await page.waitForTimeout(60);
-  }
-  // Al final, todo queda en su sitio y a la vista
-  for (const pieza of ["#inicio [data-encendida]", "[data-mano]", "[data-paso]", "[data-plano]", "[data-barra]"]) {
-    await expect
-      .poll(() =>
-        page.locator(pieza).evaluateAll((nodos) =>
-          nodos.every((nodo) => {
-            const { opacity, transform } = getComputedStyle(nodo);
-            const { a, d, e, f } = new DOMMatrix(transform);
-            return opacity === "1" && [a - 1, d - 1, e, f].every((desvio) => Math.abs(desvio) < 0.01);
-          }),
-        ),
-      )
-      .toBe(true);
-  }
-});
-
 test("con movimiento reducido no se anima ni se fija nada", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/", { waitUntil: "networkidle" });
-  await expect(page.locator(".pin-spacer")).toHaveCount(0);
-  const quietas = await page
-    .locator("[data-tecla], [data-mano], [data-plano], [data-barra]")
-    .evaluateAll(
-      (nodos) =>
-        nodos.length > 0 &&
-        nodos.every((nodo) => !nodo.hasAttribute("transform") && !nodo.getAttribute("style")?.includes("transform")),
+  await expect(page.locator("canvas")).toHaveCount(0);
+  // Ninguna escena guarda recorrido vacío y todo el texto queda a la vista
+  const quieta = await page.evaluate(() => {
+    const cuadros = [...document.querySelectorAll("[data-escena] > div")];
+    const textos = [...document.querySelectorAll("[data-letra], [data-paso], [data-hito], [data-premio], [data-linea]")];
+    return (
+      cuadros.every((nodo) => getComputedStyle(nodo).position !== "sticky") &&
+      textos.length > 0 &&
+      textos.every((nodo) => getComputedStyle(nodo).opacity === "1" && getComputedStyle(nodo).transform === "none")
     );
-  expect(quietas).toBe(true);
+  });
+  expect(quieta).toBe(true);
 });
 
 test("la portada se lee sin JavaScript", async ({ browser, baseURL }) => {
@@ -58,7 +37,7 @@ test("la portada se lee sin JavaScript", async ({ browser, baseURL }) => {
   const pagina = await contexto.newPage();
   await pagina.goto("/");
   await expect(pagina.locator("[data-encendida]").first()).toBeVisible();
-  expect(await pagina.locator("[data-mano]").evaluate((nodo) => getComputedStyle(nodo).opacity)).toBe("1");
+  expect(await pagina.locator("[data-letra]").first().evaluate((nodo) => getComputedStyle(nodo).opacity)).toBe("1");
   await expect(pagina.getByRole("heading", { name: "Costo e inscripción" })).toBeVisible();
   await contexto.close();
 });
@@ -71,7 +50,8 @@ test("se usa con el teclado y el foco se ve", async ({ page }) => {
       const estilo = getComputedStyle(document.activeElement!);
       return { etiqueta: document.activeElement!.tagName, borde: estilo.outlineStyle, ancho: estilo.outlineWidth };
     });
-    expect(foco.etiqueta).toBe("A");
+    // En celular, uno de ellos es el botón que abre el menú
+    expect(["A", "BUTTON"]).toContain(foco.etiqueta);
     expect(foco.borde).not.toBe("none");
     expect(foco.ancho).not.toBe("0px");
   }
