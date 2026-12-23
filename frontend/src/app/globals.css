@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+:root {
+  --coch: #c40d4e;
+  --anil: #1c1560;
+  --sol: #ffc800;
+  --rosa: #ff5c9a;
+  --turquesa: #19b8a6;
+  --naranja: #ff8a2b;
+  --papel: #ffffff;
+}
+
+@theme inline {
+  --color-coch: var(--coch);
+  --color-anil: var(--anil);
+  --color-sol: var(--sol);
+  --color-rosa: var(--rosa);
+  --color-turquesa: var(--turquesa);
+  --color-naranja: var(--naranja);
+  --color-papel: var(--papel);
+  --font-titulo: var(--fuente-titulo);
+  --font-texto: var(--fuente-texto);
+}
+
+body {
+  background: var(--papel);
+  color: var(--anil);
+  font-family: var(--fuente-texto), sans-serif;
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--fuente-titulo), sans-serif;
+}
+
+:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+
+/* Las tres líneas ocupan el mismo ancho: solo cambia la anchura de la letra */
+.titulo {
+  font-size: clamp(2.8rem, 15.4vw, 7.4rem);
+  font-weight: 800;
+  line-height: 0.88;
+}
+
+.titulo span {
+  display: block;
+  white-space: nowrap;
+}
+
+@media (min-width: 1024px) {
+  .titulo {
+    font-size: clamp(5rem, 8.6vw, 10.5rem);
+  }
+}
