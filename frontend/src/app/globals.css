@@ -57,3 +57,24 @@ h3 {
     font-size: clamp(5rem, 8.6vw, 10.5rem);
   }
 }
+
+.titulo-seccion {
+  font-size: clamp(1.9rem, 4.5vw, 3.4rem);
+  font-stretch: 115%;
+  font-weight: 800;
+  line-height: 1;
+  text-wrap: balance;
+}
+
+/* El corazón espera a que GSAP lo teja. Si el código no llega, aparece solo a los 3 segundos */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .por-tejer {
+    animation: mostrar 0.4s 3s both;
+  }
+}
+
+@keyframes mostrar {
+  from {
+    opacity: 0;
+  }
+}

@@ -18,8 +18,6 @@ const albert = localFont({
 export const metadata: Metadata = {
   title: "Hatary Shunko Innovation",
   description: "Hackatón de la Célula Académica de la FISEI, Universidad Técnica de Ambato.",
-  // Se quita al abrir la página al público
-  robots: { index: false, follow: false },
 };
 
 export default function Raiz({ children }: LayoutProps<"/">) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { azar, celdasCorazon, celdasFaja, corazon, faja, normalizar } from "./tejido";
+import { azar, celdasCorazon, celdasFaja, corazon, enTramos, faja, normalizar, tejer } from "./tejido";
 
 const hilosDe = (celdas: ReturnType<typeof celdasFaja>) =>
   [...new Set(celdas.flat().flatMap((celda) => (celda ? [celda.hilo] : [])))].sort();
@@ -41,6 +41,15 @@ describe("faja", () => {
   it("es simétrica de izquierda a derecha", () => {
     for (const fila of celdasFaja("Killa Lab", 5)) expect([...fila].reverse()).toEqual(fila);
   });
+});
+
+it("los tramos juntos tienen las mismas puntadas que la faja entera", () => {
+  const celdas = celdasFaja("Killa Lab", 5);
+  const contar = (tejido: ReturnType<typeof tejer>) =>
+    tejido.filas.flatMap(({ trazos }) => trazos.flatMap(({ d }) => d.match(/M/g) ?? [])).length;
+  const tramos = enTramos(celdas, 7);
+  expect(tramos).toHaveLength(7);
+  expect(tramos.reduce((total, tramo) => total + contar(tramo), 0)).toBe(contar(tejer(celdas)));
 });
 
 describe("corazón", () => {

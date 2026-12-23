@@ -1,4 +1,4 @@
-import { corazon, faja, type Tejido, type Trazo } from "./tejido";
+import { celdasFaja, corazon, enTramos, faja, type Tejido, type Trazo } from "./tejido";
 
 function Trazos({ trazos }: { trazos: Trazo[] }) {
   return trazos.map(({ d, hilo, color }) => <path key={`${hilo} ${color}`} d={d} stroke={color} />);
@@ -51,6 +51,29 @@ export function Faja({
     <Lienzo tejido={tejido} etiqueta={`Faja del equipo ${nombre}`} className={className}>
       {porFilas(tejido)}
     </Lienzo>
+  );
+}
+
+/** Banda decorativa en tramos, para tejerla a lo ancho. */
+export function FajaPorTramos({ nombre, tramos, className }: { nombre: string; tramos: number; className?: string }) {
+  const partes = enTramos(celdasFaja(nombre, 5), tramos);
+  return (
+    <svg
+      aria-hidden="true"
+      className={className}
+      viewBox={`0 0 ${partes[0].ancho} ${partes[0].alto}`}
+      fill="none"
+      strokeWidth={5.5}
+      strokeLinecap="round"
+    >
+      {partes.map((parte, i) => (
+        <g key={i} data-tramo={i}>
+          {parte.filas.map(({ indice, trazos }) => (
+            <Trazos key={indice} trazos={trazos} />
+          ))}
+        </g>
+      ))}
+    </svg>
   );
 }
 

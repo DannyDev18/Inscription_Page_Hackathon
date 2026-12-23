@@ -108,9 +108,18 @@ export function celdasCorazon(hilos: number = MAX_HILOS): Celda[][] {
       if ((h * h + v * v - 1) ** 3 - h * h * v ** 3 > 0) return null;
       const hilo = Math.floor((x * hilos) / COLUMNAS);
       const rombo = (Math.abs(x - centro) + Math.abs(y - 13)) % 7;
-      return { hilo, color: rombo === 0 ? "var(--papel)" : COLORES_CORAZON[hilo] };
+      return { hilo, color: rombo === 0 ? "var(--trama, var(--papel))" : COLORES_CORAZON[hilo] };
     }),
   ).filter((fila) => fila.some(Boolean));
+}
+
+/** Parte un tejido a lo ancho en tramos que encajan, para tejerlo de lado a lado. */
+export function enTramos(celdas: Celda[][], cantidad: number): Tejido[] {
+  const columnas = celdas[0]?.length ?? 0;
+  return Array.from({ length: cantidad }, (_, i) => {
+    const [desde, hasta] = [Math.floor((i * columnas) / cantidad), Math.floor(((i + 1) * columnas) / cantidad)];
+    return tejer(celdas.map((fila) => fila.map((celda, x) => (x >= desde && x < hasta ? celda : null))));
+  });
 }
 
 export const faja = (nombre: string, integrantes: number) => tejer(celdasFaja(nombre, integrantes));
