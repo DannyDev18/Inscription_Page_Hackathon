@@ -77,14 +77,14 @@ export default async function Equipos({
               key={etiqueta}
               href={enlaceFiltro(clave)}
               aria-current={activo ? "page" : undefined}
-              className={`inline-flex min-h-11 items-center gap-2 rounded-sm border-2 px-4 py-2 text-sm font-semibold transition-colors ${
+              className={`inline-flex min-h-11 items-center gap-2 rounded-full border-2 px-4 py-2 text-sm font-semibold transition-colors ${
                 activo
-                  ? "border-anil bg-anil text-papel"
-                  : "border-anil/30 bg-papel text-anil hover:border-anil"
+                  ? "border-brillo bg-indigo text-claro"
+                  : "border-brillo/30 bg-marino text-claro hover:border-brillo"
               }`}
             >
               <span>{etiqueta}</span>
-              <span className={activo ? "text-papel/90" : "text-anil/75"}>({total})</span>
+              <span className={activo ? "text-claro/90" : "text-claro/75"}>({total})</span>
             </Link>
           );
         })}
@@ -115,17 +115,17 @@ export default async function Equipos({
       </form>
 
       {data.equipos.length === 0 ? (
-        <p className="border-t-2 border-anil/20 pt-6 text-anil/80">No hay equipos con ese filtro.</p>
+        <p className="border-t-2 border-brillo/30 pt-6 text-claro/80">No hay equipos con ese filtro.</p>
       ) : (
         <div
-          className="overflow-x-auto border-t-2 border-anil"
+          className="overflow-x-auto border-t-2 border-brillo"
           tabIndex={0}
           role="region"
           aria-label="Lista de equipos"
         >
           <table className="w-full border-collapse text-left text-sm">
             <thead>
-              <tr className="border-b-2 border-anil">
+              <tr className="border-b-2 border-brillo">
                 <th scope="col" className="px-3 py-3 font-semibold whitespace-nowrap">
                   Código
                 </th>
@@ -151,19 +151,19 @@ export default async function Equipos({
             </thead>
             <tbody>
               {data.equipos.map((equipo) => (
-                <tr key={equipo.id} className="border-b border-anil/20 align-top">
+                <tr key={equipo.id} className="border-b border-brillo/30 align-top">
                   <td className="px-3 py-3 font-mono font-semibold whitespace-nowrap">{equipo.codigo}</td>
                   <td className="px-3 py-3">
                     <Link
                       href={`/admin/equipos/${equipo.id}`}
-                      className="font-semibold underline decoration-anil/40 underline-offset-2 hover:text-coch hover:decoration-coch"
+                      className="font-semibold underline decoration-brillo/40 underline-offset-2 hover:text-ambar hover:decoration-ambar"
                     >
                       {equipo.nombre}
                     </Link>
                   </td>
                   <td className="px-3 py-3">
                     <div>{equipo.lider_nombre}</div>
-                    <div className="text-anil/75">{equipo.lider_correo}</div>
+                    <div className="text-claro/75">{equipo.lider_correo}</div>
                   </td>
                   <td className="px-3 py-3">{equipo.universidad}</td>
                   <td className="px-3 py-3 whitespace-nowrap">{equipo.personas}</td>
@@ -173,7 +173,7 @@ export default async function Equipos({
                   <td className="px-3 py-3 whitespace-nowrap">
                     <div>{equipo.subido_en ? fechaCorta(equipo.subido_en) : "Sin comprobante"}</div>
                     {equipo.repetido && (
-                      <div className="mt-1 font-semibold text-coch">Comprobante repetido</div>
+                      <div className="mt-1 font-semibold text-alerta">Comprobante repetido</div>
                     )}
                   </td>
                 </tr>

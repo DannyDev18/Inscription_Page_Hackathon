@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Faja } from "@/components/tejido/Dibujos";
 import { apiServidor } from "@/lib/api/servidor";
 
 export const dynamic = "force-dynamic";
@@ -28,11 +27,11 @@ export default async function Estado() {
     <main className="mx-auto max-w-xl px-5 py-12">
       <h1 className="text-3xl font-bold">Estado del servicio</h1>
       {partes ? (
-        <dl className="my-8 divide-y divide-anil/20">
+        <dl className="my-8 divide-y divide-brillo/30">
           {Object.entries(partes).map(([parte, funciona]) => (
             <div key={parte} className="flex justify-between gap-4 py-3">
               <dt>{NOMBRES[parte] ?? parte}</dt>
-              <dd className={funciona ? "font-semibold" : "font-semibold text-coch"}>
+              <dd className={funciona ? "font-semibold" : "font-semibold text-alerta"}>
                 {funciona ? "Funciona" : "No responde"}
               </dd>
             </div>
@@ -43,8 +42,6 @@ export default async function Estado() {
           El servidor no responde.
         </p>
       )}
-      <Faja nombre="Killa Lab" integrantes={5} className="h-auto w-full" />
-      <p className="mt-2">Faja de ejemplo: Killa Lab, 5 integrantes.</p>
     </main>
   );
 }

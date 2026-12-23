@@ -85,7 +85,7 @@ function FormularioEvento({ evento }: { evento: DatosEvento | null }) {
   const errorGeneral = error && (!error.campo || !CAMPOS_EVENTO.has(error.campo)) ? error.mensaje : null;
 
   return (
-    <section className="space-y-4 border-b-2 border-anil/20 pb-8">
+    <section className="space-y-4 border-b-2 border-brillo/30 pb-8">
       <h2 className="text-2xl font-bold">Fechas y costo</h2>
 
       {!evento && (
@@ -275,10 +275,10 @@ function FilaParametro({ parametro }: { parametro: Parametro }) {
   }
 
   return (
-    <tr className="border-b border-anil/20 align-top">
+    <tr className="border-b border-brillo/30 align-top">
       <td className="py-3 pr-4">
         <p className="font-semibold">{parametro.descripcion}</p>
-        <p className="text-sm text-anil/75">
+        <p className="text-sm text-claro/75">
           Entre {parametro.minimo} y {parametro.maximo}
         </p>
       </td>
@@ -308,7 +308,7 @@ function FilaParametro({ parametro }: { parametro: Parametro }) {
             Guardar
           </Boton>
           {exito && (
-            <span role="status" className="text-sm font-semibold text-anil">
+            <span role="status" className="text-sm font-semibold text-claro">
               {exito}
             </span>
           )}
@@ -332,7 +332,7 @@ export function PanelAjustes({
       <section className="space-y-4">
         <h2 className="text-2xl font-bold">Parámetros</h2>
         {parametros.length === 0 ? (
-          <p className="text-anil/75">No hay parámetros configurables.</p>
+          <p className="text-claro/75">No hay parámetros configurables.</p>
         ) : (
           <div
             className="overflow-x-auto"
@@ -342,7 +342,7 @@ export function PanelAjustes({
           >
             <table className="w-full min-w-[34rem] border-collapse text-left">
               <thead>
-                <tr className="border-b-2 border-anil/30">
+                <tr className="border-b-2 border-brillo/30">
                   <th scope="col" className="py-2 pr-4 font-semibold">
                     Descripción
                   </th>

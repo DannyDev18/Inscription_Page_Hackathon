@@ -17,20 +17,21 @@ test("ninguna página se desborda ni lanza errores", async ({ page }) => {
 
 test("la portada queda completa al recorrerla", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator(".por-tejer")).toHaveCount(0);
+  await expect(page.locator(".por-teclear")).toHaveCount(0);
   const alto = () => page.evaluate(() => document.documentElement.scrollHeight);
   for (let y = 0; y < (await alto()); y += 400) {
     await page.evaluate((destino) => window.scrollTo(0, destino), y);
     await page.waitForTimeout(60);
   }
-  // Al final, lo tejido queda en su sitio y a la vista
-  for (const pieza of ["[data-fila]", "[data-tramo]", "[data-barra]"]) {
+  // Al final, todo queda en su sitio y a la vista
+  for (const pieza of ["#inicio [data-encendida]", "[data-mano]", "[data-paso]", "[data-plano]", "[data-barra]"]) {
     await expect
       .poll(() =>
         page.locator(pieza).evaluateAll((nodos) =>
           nodos.every((nodo) => {
             const { opacity, transform } = getComputedStyle(nodo);
-            return opacity === "1" && ["none", "matrix(1, 0, 0, 1, 0, 0)"].includes(transform);
+            const { a, d, e, f } = new DOMMatrix(transform);
+            return opacity === "1" && [a - 1, d - 1, e, f].every((desvio) => Math.abs(desvio) < 0.01);
           }),
         ),
       )
@@ -43,8 +44,12 @@ test("con movimiento reducido no se anima ni se fija nada", async ({ page }) => 
   await page.goto("/", { waitUntil: "networkidle" });
   await expect(page.locator(".pin-spacer")).toHaveCount(0);
   const quietas = await page
-    .locator("[data-fila], [data-tramo], [data-hilo], [data-barra]")
-    .evaluateAll((nodos) => nodos.length > 0 && nodos.every((nodo) => !nodo.getAttribute("style")?.includes("transform")));
+    .locator("[data-tecla], [data-mano], [data-plano], [data-barra]")
+    .evaluateAll(
+      (nodos) =>
+        nodos.length > 0 &&
+        nodos.every((nodo) => !nodo.hasAttribute("transform") && !nodo.getAttribute("style")?.includes("transform")),
+    );
   expect(quietas).toBe(true);
 });
 
@@ -52,8 +57,8 @@ test("la portada se lee sin JavaScript", async ({ browser, baseURL }) => {
   const contexto = await browser.newContext({ javaScriptEnabled: false, baseURL });
   const pagina = await contexto.newPage();
   await pagina.goto("/");
-  await expect(pagina.locator("[data-fila]").first()).toBeVisible();
-  expect(await pagina.locator(".por-tejer").evaluate((nodo) => getComputedStyle(nodo).opacity)).toBe("1");
+  await expect(pagina.locator("[data-encendida]").first()).toBeVisible();
+  expect(await pagina.locator("[data-mano]").evaluate((nodo) => getComputedStyle(nodo).opacity)).toBe("1");
   await expect(pagina.getByRole("heading", { name: "Costo e inscripción" })).toBeVisible();
   await contexto.close();
 });

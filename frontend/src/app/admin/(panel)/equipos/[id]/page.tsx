@@ -56,7 +56,7 @@ export default async function EquipoDetalle({ params }: { params: Promise<{ id: 
   if (!equipo) {
     return (
       <div className="space-y-6">
-        <Link href="/admin/equipos" className="inline-block underline hover:text-coch">
+        <Link href="/admin/equipos" className="inline-block underline hover:text-ambar">
           Volver a equipos
         </Link>
         <h1 className="text-3xl font-bold">Equipo</h1>
@@ -74,58 +74,58 @@ export default async function EquipoDetalle({ params }: { params: Promise<{ id: 
   return (
     <div className="space-y-8">
       <div className="space-y-3">
-        <Link href="/admin/equipos" className="inline-block underline hover:text-coch">
+        <Link href="/admin/equipos" className="inline-block underline hover:text-ambar">
           Volver a equipos
         </Link>
         <div className="flex flex-wrap items-center gap-4">
           <h1 className="text-3xl font-bold">{equipo.nombre}</h1>
-          <span className="font-mono text-lg font-semibold text-anil/80">{equipo.codigo}</span>
+          <span className="font-mono text-lg font-semibold text-claro/80">{equipo.codigo}</span>
           <Estado valor={equipo.estado} />
         </div>
-        <p className="text-sm text-anil/75">Inscrito el {fechaHora(equipo.creado_en)}</p>
+        <p className="text-sm text-claro/75">Inscrito el {fechaHora(equipo.creado_en)}</p>
       </div>
 
-      <section aria-labelledby="datos-equipo" className="space-y-4 border-t-2 border-anil pt-5">
+      <section aria-labelledby="datos-equipo" className="space-y-4 border-t-2 border-brillo pt-5">
         <h2 id="datos-equipo" className="text-xl font-bold">
           Datos del equipo
         </h2>
         <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <div>
-            <dt className="text-sm font-semibold text-anil/75">Código</dt>
+            <dt className="text-sm font-semibold text-claro/75">Código</dt>
             <dd className="font-mono font-semibold">{equipo.codigo}</dd>
           </div>
           <div>
-            <dt className="text-sm font-semibold text-anil/75">Estado</dt>
+            <dt className="text-sm font-semibold text-claro/75">Estado</dt>
             <dd>
               <Estado valor={equipo.estado} />
             </dd>
           </div>
           <div>
-            <dt className="text-sm font-semibold text-anil/75">Universidad</dt>
+            <dt className="text-sm font-semibold text-claro/75">Universidad</dt>
             <dd>{equipo.universidad}</dd>
           </div>
           <div>
-            <dt className="text-sm font-semibold text-anil/75">Semestre</dt>
+            <dt className="text-sm font-semibold text-claro/75">Semestre</dt>
             <dd>{equipo.semestre}</dd>
           </div>
           <div>
-            <dt className="text-sm font-semibold text-anil/75">Líder</dt>
+            <dt className="text-sm font-semibold text-claro/75">Líder</dt>
             <dd className="space-y-1">
               <div className="font-semibold">{equipo.lider_nombre}</div>
               <div>
-                <a href={`mailto:${equipo.lider_correo}`} className="break-all underline hover:text-coch">
+                <a href={`mailto:${equipo.lider_correo}`} className="break-all underline hover:text-ambar">
                   {equipo.lider_correo}
                 </a>
               </div>
               <div>
-                <a href={telefonoHref} className="underline hover:text-coch">
+                <a href={telefonoHref} className="underline hover:text-ambar">
                   {equipo.lider_celular}
                 </a>
               </div>
             </dd>
           </div>
           <div>
-            <dt className="text-sm font-semibold text-anil/75">Integrantes</dt>
+            <dt className="text-sm font-semibold text-claro/75">Integrantes</dt>
             <dd>
               <ol className="list-decimal space-y-1 pl-5">
                 <li>{equipo.lider_nombre} (líder)</li>
@@ -138,16 +138,16 @@ export default async function EquipoDetalle({ params }: { params: Promise<{ id: 
         </dl>
       </section>
 
-      <section aria-labelledby="comprobantes-equipo" className="space-y-4 border-t-2 border-anil pt-5">
+      <section aria-labelledby="comprobantes-equipo" className="space-y-4 border-t-2 border-brillo pt-5">
         <h2 id="comprobantes-equipo" className="text-xl font-bold">
           Comprobantes
         </h2>
         {comprobantes.length === 0 ? (
-          <p className="text-anil/80">Todavía no han subido comprobantes.</p>
+          <p className="text-claro/80">Todavía no han subido comprobantes.</p>
         ) : (
           <ol className="space-y-4">
             {comprobantes.map((comprobante) => (
-              <li key={comprobante.id} className="space-y-2 border-b border-anil/20 pb-4 last:border-b-0">
+              <li key={comprobante.id} className="space-y-2 border-b border-brillo/30 pb-4 last:border-b-0">
                 {comprobante.repetido_en.length > 0 && (
                   <Mensaje error>
                     Este mismo archivo lo subió también: {comprobante.repetido_en.join(", ")}.
@@ -156,7 +156,7 @@ export default async function EquipoDetalle({ params }: { params: Promise<{ id: 
                 <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
                   <span className="font-semibold">{ESTADO_COMPROBANTE[comprobante.estado]}</span>
                   <span>{fechaHora(comprobante.subido_en)}</span>
-                  <span className="text-sm text-anil/75">{peso(comprobante.tamano_bytes)}</span>
+                  <span className="text-sm text-claro/75">{peso(comprobante.tamano_bytes)}</span>
                 </div>
                 {comprobante.motivo_rechazo && (
                   <p className="text-sm">
@@ -164,7 +164,7 @@ export default async function EquipoDetalle({ params }: { params: Promise<{ id: 
                   </p>
                 )}
                 {(comprobante.revisado_por || comprobante.revisado_en) && (
-                  <p className="text-sm text-anil/75">
+                  <p className="text-sm text-claro/75">
                     Revisado
                     {comprobante.revisado_por ? ` por ${comprobante.revisado_por}` : ""}
                     {comprobante.revisado_en ? ` el ${fechaCorta(comprobante.revisado_en)}` : ""}
@@ -184,25 +184,25 @@ export default async function EquipoDetalle({ params }: { params: Promise<{ id: 
         motivos={lineas(evento?.textos.motivos_rechazo)}
       />
 
-      <section aria-labelledby="historial-equipo" className="space-y-4 border-t-2 border-anil pt-5">
+      <section aria-labelledby="historial-equipo" className="space-y-4 border-t-2 border-brillo pt-5">
         <h2 id="historial-equipo" className="text-xl font-bold">
           Historial
         </h2>
         {equipo.historial.length === 0 ? (
-          <p className="text-anil/80">No hay movimientos registrados.</p>
+          <p className="text-claro/80">No hay movimientos registrados.</p>
         ) : (
-          <ul className="divide-y divide-anil/20">
+          <ul className="divide-y divide-brillo/30">
             {equipo.historial.map((movimiento, indice) => (
               <li key={`${movimiento.creado_en}-${movimiento.accion}-${indice}`} className="py-3">
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <span className="font-mono text-sm text-anil/75 whitespace-nowrap">
+                  <span className="font-mono text-sm text-claro/75 whitespace-nowrap">
                     {fechaCorta(movimiento.creado_en)}
                   </span>
                   <span className="font-semibold">{movimiento.quien ?? "El líder"}</span>
                   <span>{nombreAccion(movimiento.accion)}</span>
                 </div>
                 {movimiento.motivo && (
-                  <p className="mt-1 text-sm text-anil/80">Motivo: {movimiento.motivo}</p>
+                  <p className="mt-1 text-sm text-claro/80">Motivo: {movimiento.motivo}</p>
                 )}
               </li>
             ))}
@@ -210,14 +210,14 @@ export default async function EquipoDetalle({ params }: { params: Promise<{ id: 
         )}
       </section>
 
-      <section aria-labelledby="correos-equipo" className="space-y-4 border-t-2 border-anil pt-5">
+      <section aria-labelledby="correos-equipo" className="space-y-4 border-t-2 border-brillo pt-5">
         <h2 id="correos-equipo" className="text-xl font-bold">
           Correos
         </h2>
         {equipo.correos.length === 0 ? (
-          <p className="text-anil/80">No hay correos registrados.</p>
+          <p className="text-claro/80">No hay correos registrados.</p>
         ) : (
-          <ul className="divide-y divide-anil/20">
+          <ul className="divide-y divide-brillo/30">
             {equipo.correos.map((correo, indice) => (
               <li key={`${correo.plantilla}-${correo.proximo_intento}-${indice}`} className="py-3">
                 <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
@@ -229,7 +229,7 @@ export default async function EquipoDetalle({ params }: { params: Promise<{ id: 
                   </span>
                 </div>
                 {correo.ultimo_error && (
-                  <p className="mt-1 break-words text-sm text-coch">Último error: {correo.ultimo_error}</p>
+                  <p className="mt-1 break-words text-sm text-alerta">Último error: {correo.ultimo_error}</p>
                 )}
               </li>
             ))}

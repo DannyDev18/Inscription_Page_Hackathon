@@ -47,11 +47,11 @@ export default async function InicioPanel() {
           <h2 id="equipos" className="mb-3 text-xl font-bold">
             Equipos inscritos
           </h2>
-          <ul className="grid gap-px bg-anil/15 sm:grid-cols-4">
+          <ul className="grid gap-px bg-brillo/15 sm:grid-cols-4">
             {(["en_revision", "pendiente", "rechazada", "confirmada"] as const).map((estado) => (
-              <li key={estado} className="bg-papel">
+              <li key={estado} className="bg-marino">
                 <Link href={`/admin/equipos?estado=${estado}`} className="block p-4 underline-offset-4 hover:underline">
-                  <span className="block font-titulo text-4xl font-bold">{lista.totales[estado] ?? 0}</span>
+                  <span className="block font-titulo text-5xl">{lista.totales[estado] ?? 0}</span>
                   {ESTADOS[estado]}
                 </Link>
               </li>

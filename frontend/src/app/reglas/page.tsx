@@ -24,7 +24,7 @@ export default async function Reglas() {
       {criterios.length > 0 && (
         <>
           <h2 className="mt-10 mb-4 text-2xl font-bold">Cómo se evalúa</h2>
-          <dl className="divide-y divide-anil/15">
+          <dl className="divide-y divide-brillo/30">
             {criterios.map(({ titulo, detalle }) => (
               <div key={titulo} className="flex justify-between gap-4 py-2">
                 <dt>{titulo}</dt>

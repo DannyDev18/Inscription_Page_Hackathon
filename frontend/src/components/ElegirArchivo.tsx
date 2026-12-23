@@ -35,13 +35,13 @@ export function ElegirArchivo({
             key={archivo ? "con" : "sin"}
             type="file"
             accept={acepta}
-            className={`${p.className} file:mr-3 file:border-0 file:bg-anil file:px-3 file:py-1 file:text-papel`}
+            className={`${p.className} file:mr-3 file:rounded-full file:border-0 file:bg-indigo file:px-4 file:py-1 file:text-claro`}
             onChange={(e) => e.target.files?.[0] && elegir(e.target.files[0])}
           />
         )}
       </Campo>
       {archivo && url && !error && (
-        <div className="flex flex-wrap items-center gap-4 border-2 border-anil/20 p-3">
+        <div className="flex flex-wrap items-center gap-4 border-2 border-brillo/30 p-3">
           {archivo.type.startsWith("image/") && (
             <Image
               src={url}

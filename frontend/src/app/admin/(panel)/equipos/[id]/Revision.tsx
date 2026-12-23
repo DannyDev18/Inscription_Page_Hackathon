@@ -248,7 +248,7 @@ export function Revision({ equipo, permisos, siguienteId, motivos }: Props) {
   return (
     <div className="space-y-8">
       {puedeRevisar && (
-        <section aria-labelledby="revision-pago" className="space-y-4 border-t-2 border-anil pt-5">
+        <section aria-labelledby="revision-pago" className="space-y-4 border-t-2 border-brillo pt-5">
           <h2 id="revision-pago" className="text-xl font-bold">
             Revisión del comprobante
           </h2>
@@ -257,7 +257,7 @@ export function Revision({ equipo, permisos, siguienteId, motivos }: Props) {
           {errorRevision && <Mensaje error>{errorRevision}</Mensaje>}
 
           {!ultimo || !urlArchivo ? (
-            <p className="text-anil/80">No hay comprobante para revisar.</p>
+            <p className="text-claro/80">No hay comprobante para revisar.</p>
           ) : (
             <div className="space-y-4">
               {esPdf ? (
@@ -282,7 +282,7 @@ export function Revision({ equipo, permisos, siguienteId, motivos }: Props) {
                     <iframe
                       src={pdfUrl}
                       title="Comprobante en PDF"
-                      className="h-[36rem] w-full border-2 border-anil/20"
+                      className="h-[36rem] w-full border-2 border-brillo/30"
                     />
                   )}
                 </div>
@@ -306,10 +306,10 @@ export function Revision({ equipo, permisos, siguienteId, motivos }: Props) {
                     <Boton tono="claro" disabled={zoom === 100} onClick={() => setZoom(100)}>
                       Ajustar
                     </Boton>
-                    <span className="text-sm font-semibold text-anil/75">{zoom}%</span>
+                    <span className="text-sm font-semibold text-claro/75">{zoom}%</span>
                   </div>
                   <div
-                    className="max-h-[36rem] overflow-auto border-2 border-anil/20 bg-papel p-2"
+                    className="max-h-[36rem] overflow-auto border-2 border-brillo/30 bg-marino p-2"
                     tabIndex={0}
                     role="region"
                     aria-label="Imagen del comprobante"
@@ -348,7 +348,7 @@ export function Revision({ equipo, permisos, siguienteId, motivos }: Props) {
                   {mostrarRechazo && (
                     <form
                       onSubmit={rechazarPago}
-                      className="max-w-xl space-y-4 border-l-4 border-coch bg-coch/5 p-4"
+                      className="max-w-xl space-y-4 border-l-4 border-alerta bg-alerta/5 p-4"
                     >
                       <fieldset className="space-y-2">
                         <legend className="mb-2 font-semibold">Motivo del rechazo</legend>
@@ -366,7 +366,7 @@ export function Revision({ equipo, permisos, siguienteId, motivos }: Props) {
                                 setMotivoRapido(opcion);
                                 setErrorCampoRechazo(null);
                               }}
-                              className="size-4 accent-coch"
+                              className="size-4 accent-ambar"
                             />
                             <span>{opcion}</span>
                           </label>
@@ -394,7 +394,7 @@ export function Revision({ equipo, permisos, siguienteId, motivos }: Props) {
                       )}
 
                       {motivoRapido !== OTRO && errorCampoRechazo && (
-                        <p role="alert" className="text-sm font-semibold text-coch">
+                        <p role="alert" className="text-sm font-semibold text-alerta">
                           {errorCampoRechazo}
                         </p>
                       )}
@@ -424,7 +424,7 @@ export function Revision({ equipo, permisos, siguienteId, motivos }: Props) {
       )}
 
       {puedeCorregir && (
-        <section aria-labelledby="correcciones-equipo" className="space-y-6 border-t-2 border-anil pt-5">
+        <section aria-labelledby="correcciones-equipo" className="space-y-6 border-t-2 border-brillo pt-5">
           <h2 id="correcciones-equipo" className="text-xl font-bold">
             Correcciones
           </h2>
@@ -457,7 +457,7 @@ export function Revision({ equipo, permisos, siguienteId, motivos }: Props) {
           {mensajeReabrir && <Mensaje>{mensajeReabrir}</Mensaje>}
 
           {equipo.estado === "confirmada" && (
-            <form onSubmit={reabrirInscripcion} className="max-w-xl space-y-4 border-t border-anil/20 pt-6">
+            <form onSubmit={reabrirInscripcion} className="max-w-xl space-y-4 border-t border-brillo/30 pt-6">
               <h3 className="text-lg font-bold">Volver a revisión</h3>
               {errorReabrir && <Mensaje error>{errorReabrir}</Mensaje>}
               <Campo

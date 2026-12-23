@@ -18,7 +18,7 @@ export function Retirar() {
 
   if (!seguro) {
     return (
-      <button type="button" onClick={() => setSeguro(true)} className="min-h-11 text-coch underline underline-offset-4">
+      <button type="button" onClick={() => setSeguro(true)} className="min-h-11 text-alerta underline underline-offset-4">
         Retirar a mi equipo
       </button>
     );

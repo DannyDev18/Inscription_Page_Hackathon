@@ -3,8 +3,6 @@
 import { useRef } from "react";
 import { CON_MOVIMIENTO, gsap, useGSAP } from "./gsap";
 
-const HILOS = ["bg-coch", "bg-turquesa", "bg-naranja", "bg-rosa", "bg-sol"];
-
 /** Peso de cada criterio. Las barras crecen una vez. */
 export function Criterios({ criterios }: { criterios: { titulo: string; detalle: string }[] }) {
   const zona = useRef<HTMLDListElement>(null);
@@ -26,7 +24,7 @@ export function Criterios({ criterios }: { criterios: { titulo: string; detalle:
 
   return (
     <dl ref={zona} className="space-y-5">
-      {criterios.map(({ titulo, detalle }, i) => (
+      {criterios.map(({ titulo, detalle }) => (
         <div key={titulo}>
           <div className="flex justify-between gap-4 text-lg">
             <dt>{titulo}</dt>
@@ -35,7 +33,7 @@ export function Criterios({ criterios }: { criterios: { titulo: string; detalle:
           <div
             data-barra
             aria-hidden="true"
-            className={`mt-1 h-3 origin-left ${HILOS[i % HILOS.length]}`}
+            className="mt-1 h-3 origin-left rounded-full bg-ambar"
             style={{ width: `${Math.min(100, parseFloat(detalle) || 0)}%` }}
           />
         </div>

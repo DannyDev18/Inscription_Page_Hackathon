@@ -95,7 +95,7 @@ function FormularioAviso({
           <input
             id={`${prefijo}-confirmados`}
             type="checkbox"
-            className="size-5 shrink-0 accent-coch"
+            className="size-5 shrink-0 accent-ambar"
             checked={soloConfirmados}
             onChange={(e) => setSoloConfirmados(e.target.checked)}
           />
@@ -106,7 +106,7 @@ function FormularioAviso({
           <input
             id={`${prefijo}-correo`}
             type="checkbox"
-            className="size-5 shrink-0 accent-coch"
+            className="size-5 shrink-0 accent-ambar"
             checked={enviarCorreo}
             onChange={(e) => setEnviarCorreo(e.target.checked)}
           />
@@ -151,7 +151,7 @@ function ItemAviso({ aviso }: { aviso: Aviso }) {
   const [mensaje, setMensaje] = useState<string | null>(null);
 
   return (
-    <article className="space-y-3 border-b border-anil/20 pb-6">
+    <article className="space-y-3 border-b border-brillo/30 pb-6">
       {editando ? (
         <FormularioAviso
           prefijo={`aviso-${aviso.id}`}
@@ -177,7 +177,7 @@ function ItemAviso({ aviso }: { aviso: Aviso }) {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1">
               <h3 className="text-xl font-bold">{aviso.titulo}</h3>
-              <p className="text-sm text-anil/75">
+              <p className="text-sm text-claro/75">
                 {aviso.publicado_en ? `Publicado: ${fechaHora(aviso.publicado_en)}` : "Borrador"}
                 {" · "}
                 {aviso.solo_confirmados ? "Solo equipos confirmados" : "Todos los equipos"}
@@ -208,7 +208,7 @@ export function PanelAvisos({ avisos }: { avisos: Aviso[] }) {
 
   return (
     <div className="space-y-10">
-      <section className="space-y-4 border-b-2 border-anil/20 pb-8">
+      <section className="space-y-4 border-b-2 border-brillo/30 pb-8">
         <h2 className="text-2xl font-bold">Nuevo aviso</h2>
         <FormularioAviso
           prefijo="nuevo-aviso"
@@ -223,7 +223,7 @@ export function PanelAvisos({ avisos }: { avisos: Aviso[] }) {
       <section className="space-y-6">
         <h2 className="text-2xl font-bold">Lista de avisos</h2>
         {avisos.length === 0 ? (
-          <p className="text-anil/75">Todavía no hay avisos.</p>
+          <p className="text-claro/75">Todavía no hay avisos.</p>
         ) : (
           <div className="space-y-6">
             {avisos.map((aviso) => (

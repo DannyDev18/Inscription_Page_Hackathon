@@ -74,7 +74,7 @@ function FilaCuenta({ cuenta, roles }: { cuenta: Cuenta; roles: Rol[] }) {
 
   return (
     <Fragment>
-      <tr className={`${tieneFilaExtra ? "" : "border-b border-anil/20"} align-top`}>
+      <tr className={`${tieneFilaExtra ? "" : "border-b border-brillo/30"} align-top`}>
         <td className="py-3 pr-4 font-semibold">{cuenta.nombre}</td>
         <td className="py-3 pr-4">{cuenta.correo}</td>
         <td className="min-w-44 py-3 pr-4">
@@ -102,7 +102,7 @@ function FilaCuenta({ cuenta, roles }: { cuenta: Cuenta; roles: Rol[] }) {
             <input
               id={`cuenta-${cuenta.id}-activa`}
               type="checkbox"
-              className="size-5 shrink-0 accent-coch"
+              className="size-5 shrink-0 accent-ambar"
               checked={activo}
               onChange={(e) => setActivo(e.target.checked)}
             />
@@ -132,9 +132,9 @@ function FilaCuenta({ cuenta, roles }: { cuenta: Cuenta; roles: Rol[] }) {
       </tr>
 
       {tieneFilaExtra && (
-        <tr className="border-b border-anil/20">
+        <tr className="border-b border-brillo/30">
           <td colSpan={6} className="pb-4 pt-1">
-            <div className="space-y-3 border-l-4 border-anil/30 pl-4">
+            <div className="space-y-3 border-l-4 border-brillo/30 pl-4">
               {error && error.campo !== "rol" && <Mensaje error>{error.mensaje}</Mensaje>}
               {exito && <Mensaje>{exito}</Mensaje>}
 
@@ -225,7 +225,7 @@ function FormularioNuevaCuenta({ roles }: { roles: Rol[] }) {
     error && (!error.campo || !CAMPOS_NUEVA_CUENTA.has(error.campo)) ? error.mensaje : null;
 
   return (
-    <section className="space-y-4 border-b-2 border-anil/20 pb-8">
+    <section className="space-y-4 border-b-2 border-brillo/30 pb-8">
       <h2 className="text-2xl font-bold">Nueva cuenta</h2>
       <form onSubmit={(e) => void crear(e)} className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
@@ -365,10 +365,10 @@ function EditorRol({ rol, permisos }: { rol: Rol; permisos: Permiso[] }) {
   const errorGeneral = error && error.campo !== "nombre" ? error.mensaje : null;
 
   return (
-    <form onSubmit={(e) => void guardar(e)} className="space-y-4 border-b border-anil/20 pb-6">
+    <form onSubmit={(e) => void guardar(e)} className="space-y-4 border-b border-brillo/30 pb-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="text-xl font-bold">{rol.nombre}</h3>
-        <span className="text-sm text-anil/75">Identificador: {rol.id}</span>
+        <span className="text-sm text-claro/75">Identificador: {rol.id}</span>
       </div>
 
       <Campo
@@ -399,7 +399,7 @@ function EditorRol({ rol, permisos }: { rol: Rol; permisos: Permiso[] }) {
               <input
                 id={`rol-${rol.id}-perm-${permiso.id}`}
                 type="checkbox"
-                className="size-5 shrink-0 accent-coch"
+                className="size-5 shrink-0 accent-ambar"
                 checked={seleccionados.includes(permiso.id)}
                 onChange={() => setSeleccionados((previo) => alternarElemento(previo, permiso.id))}
               />
@@ -416,7 +416,7 @@ function EditorRol({ rol, permisos }: { rol: Rol; permisos: Permiso[] }) {
         <input
           id={`rol-${rol.id}-segundo-factor`}
           type="checkbox"
-          className="size-5 shrink-0 accent-coch"
+          className="size-5 shrink-0 accent-ambar"
           checked={segundoFactor}
           onChange={(e) => setSegundoFactor(e.target.checked)}
         />
@@ -427,7 +427,7 @@ function EditorRol({ rol, permisos }: { rol: Rol; permisos: Permiso[] }) {
       {exito && <Mensaje>{exito}</Mensaje>}
 
       {confirmandoBorrado ? (
-        <div className="space-y-3 border-2 border-coch p-4">
+        <div className="space-y-3 border-2 border-alerta p-4">
           <p className="font-semibold">
             ¿Eliminar el rol {rol.nombre}? No se puede deshacer.
           </p>
@@ -551,7 +551,7 @@ function FormularioNuevoRol({ roles, permisos }: { roles: Rol[]; permisos: Permi
               <input
                 id={`nuevo-rol-perm-${permiso.id}`}
                 type="checkbox"
-                className="size-5 shrink-0 accent-coch"
+                className="size-5 shrink-0 accent-ambar"
                 checked={seleccionados.includes(permiso.id)}
                 onChange={() => setSeleccionados((previo) => alternarElemento(previo, permiso.id))}
               />
@@ -568,7 +568,7 @@ function FormularioNuevoRol({ roles, permisos }: { roles: Rol[]; permisos: Permi
         <input
           id="nuevo-rol-segundo-factor"
           type="checkbox"
-          className="size-5 shrink-0 accent-coch"
+          className="size-5 shrink-0 accent-ambar"
           checked={segundoFactor}
           onChange={(e) => setSegundoFactor(e.target.checked)}
         />
@@ -596,10 +596,10 @@ export function PanelCuentas({
 }) {
   return (
     <div className="space-y-10">
-      <section className="space-y-4 border-b-2 border-anil/20 pb-8">
+      <section className="space-y-4 border-b-2 border-brillo/30 pb-8">
         <h2 className="text-2xl font-bold">Cuentas</h2>
         {cuentas.length === 0 ? (
-          <p className="text-anil/75">No hay cuentas registradas.</p>
+          <p className="text-claro/75">No hay cuentas registradas.</p>
         ) : (
           <div
             className="overflow-x-auto"
@@ -609,7 +609,7 @@ export function PanelCuentas({
           >
             <table className="w-full min-w-[54rem] border-collapse text-left">
               <thead>
-                <tr className="border-b-2 border-anil/30">
+                <tr className="border-b-2 border-brillo/30">
                   <th scope="col" className="py-2 pr-4 font-semibold">
                     Nombre
                   </th>

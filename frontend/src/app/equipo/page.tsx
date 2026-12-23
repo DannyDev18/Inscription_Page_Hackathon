@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Marco } from "@/components/Marco";
 import { Salir } from "@/components/Salir";
-import { Faja } from "@/components/tejido/Dibujos";
+import { Placa } from "@/components/Teclado";
 import { claseBoton, Estado, Mensaje } from "@/components/ui";
 import { apiServidor, exigirLider, leerEvento } from "@/lib/api/servidor";
 import { dinero, fechaHora, lineas } from "@/lib/formato";
@@ -57,8 +57,8 @@ export default async function MiEquipo() {
       <div className="space-y-10">
         <div>
           <h1 className="text-3xl font-bold break-words">{equipo.nombre}</h1>
-          <p className="mb-4">Código {equipo.codigo}</p>
-          <Faja nombre={equipo.nombre} integrantes={equipo.integrantes.length + 1} className="h-auto w-full" />
+          <p className="mb-5">Código {equipo.codigo}</p>
+          <Placa nombre={equipo.nombre} />
         </div>
 
         <section aria-labelledby="estado" className="space-y-4">
@@ -102,7 +102,7 @@ export default async function MiEquipo() {
           </h2>
           {avisos?.length ? (
             avisos.map((aviso) => (
-              <article key={aviso.id} className="border-l-4 border-sol pl-4">
+              <article key={aviso.id} className="border-l-4 border-ambar pl-4">
                 <h3 className="font-bold">{aviso.titulo}</h3>
                 <p className="text-sm">{fechaHora(aviso.publicado_en)}</p>
                 <p className="mt-1 break-words whitespace-pre-line">{aviso.cuerpo}</p>
@@ -118,7 +118,7 @@ export default async function MiEquipo() {
             <h2 id="cronograma" className="text-xl font-bold">
               Cronograma
             </h2>
-            <dl className="divide-y divide-anil/15">
+            <dl className="divide-y divide-brillo/30">
               {[
                 ["Cierran las inscripciones", fechas.inscripcion_cierra],
                 ["Empieza el evento", fechas.inicia],
@@ -157,7 +157,7 @@ export default async function MiEquipo() {
           )}
         </section>
 
-        <div className="flex flex-wrap items-start justify-between gap-6 border-t-2 border-anil/15 pt-6">
+        <div className="flex flex-wrap items-start justify-between gap-6 border-t-2 border-brillo/30 pt-6">
           <Salir destino="/" />
           <Retirar />
         </div>

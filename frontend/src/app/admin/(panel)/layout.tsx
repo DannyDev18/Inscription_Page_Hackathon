@@ -7,9 +7,9 @@ export default async function Panel({ children }: { children: React.ReactNode })
   const sesion = await exigirOrganizador();
   return (
     <>
-      <header className="bg-anil text-papel">
+      <header className="border-b border-brillo/40 bg-marino">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-3">
-          <Link href="/admin" className="font-titulo text-xl font-extrabold">
+          <Link href="/admin" className="font-titulo text-xl uppercase">
             Administración
           </Link>
           <div className="flex flex-wrap items-center gap-x-4 text-sm">

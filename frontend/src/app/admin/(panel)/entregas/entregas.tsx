@@ -79,17 +79,17 @@ function FilaEntrega({ entrega }: { entrega: Entrega }) {
   const errorGeneral = error && error.campo !== "notas" ? error.mensaje : null;
 
   return (
-    <article className="space-y-4 border-b border-anil/20 pb-6">
+    <article className="space-y-4 border-b border-brillo/30 pb-6">
       <div className="space-y-1">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-xl font-bold">
-            {entrega.equipo} <span className="font-normal text-anil/75">({entrega.codigo})</span>
+            {entrega.equipo} <span className="font-normal text-claro/75">({entrega.codigo})</span>
           </h2>
           <span className="font-semibold">
             {entrega.revisado_en ? `Revisada (${fechaCorta(entrega.revisado_en)})` : "Sin revisar"}
           </span>
         </div>
-        <p className="text-sm text-anil/75">
+        <p className="text-sm text-claro/75">
           Versión {entrega.version} · Recibida: {fechaCorta(entrega.entregado_en)}
         </p>
       </div>
@@ -99,7 +99,7 @@ function FilaEntrega({ entrega }: { entrega: Entrega }) {
           href={entrega.repositorio_url}
           target="_blank"
           rel="noopener noreferrer"
-          className="font-semibold underline hover:text-coch"
+          className="font-semibold underline hover:text-ambar"
         >
           Repositorio
         </a>
@@ -108,7 +108,7 @@ function FilaEntrega({ entrega }: { entrega: Entrega }) {
             href={entrega.proyecto_url}
             target="_blank"
             rel="noopener noreferrer"
-            className="font-semibold underline hover:text-coch"
+            className="font-semibold underline hover:text-ambar"
           >
             Proyecto
           </a>
@@ -118,7 +118,7 @@ function FilaEntrega({ entrega }: { entrega: Entrega }) {
             href={entrega.presentacion_url}
             target="_blank"
             rel="noopener noreferrer"
-            className="font-semibold underline hover:text-coch"
+            className="font-semibold underline hover:text-ambar"
           >
             Presentación
           </a>
@@ -133,7 +133,7 @@ function FilaEntrega({ entrega }: { entrega: Entrega }) {
       {errorPdf && <Mensaje error>{errorPdf}</Mensaje>}
 
       {pdfUrl && (
-        <div className="space-y-2 border border-anil/30 p-3">
+        <div className="space-y-2 border border-brillo/30 p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm font-semibold">Presentación en PDF de {entrega.equipo}</p>
             <Boton tono="claro" onClick={() => setPdfUrl(null)}>
@@ -143,7 +143,7 @@ function FilaEntrega({ entrega }: { entrega: Entrega }) {
           <iframe
             src={pdfUrl}
             title={`Presentación de ${entrega.equipo}`}
-            className="h-[70vh] w-full border border-anil/20"
+            className="h-[70vh] w-full border border-brillo/30"
           />
         </div>
       )}
@@ -169,7 +169,7 @@ function FilaEntrega({ entrega }: { entrega: Entrega }) {
             <input
               id={`entrega-${entrega.id}-revisada`}
               type="checkbox"
-              className="size-5 shrink-0 accent-coch"
+              className="size-5 shrink-0 accent-ambar"
               checked={revisada}
               onChange={(e) => setRevisada(e.target.checked)}
             />
@@ -190,7 +190,7 @@ function FilaEntrega({ entrega }: { entrega: Entrega }) {
 
 export function PanelEntregas({ entregas }: { entregas: Entrega[] }) {
   if (entregas.length === 0) {
-    return <p className="text-anil/75">Todavía no hay entregas registradas.</p>;
+    return <p className="text-claro/75">Todavía no hay entregas registradas.</p>;
   }
 
   return (

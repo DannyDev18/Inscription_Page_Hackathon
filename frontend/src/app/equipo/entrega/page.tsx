@@ -38,7 +38,7 @@ export default async function Entrega() {
             {entregas.length === 0 ? (
               <p>Todavía no has entregado.</p>
             ) : (
-              <ol className="divide-y divide-anil/15">
+              <ol className="divide-y divide-brillo/30">
                 {entregas.map((entrega, i) => (
                   <li key={entrega.id} className="py-3">
                     <p>

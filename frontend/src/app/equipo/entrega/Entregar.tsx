@@ -79,7 +79,7 @@ export function Entregar({
           <input {...p} name="proyecto_url" type="url" placeholder="https://" defaultValue={ultima?.proyecto_url ?? ""} />
         )}
       </Campo>
-      <fieldset className="space-y-5 border-2 border-anil/20 p-4">
+      <fieldset className="space-y-5 border-2 border-brillo/30 p-4">
         <legend className="px-2 font-semibold">Presentación: un PDF o un enlace</legend>
         <ElegirArchivo
           id="presentacion"

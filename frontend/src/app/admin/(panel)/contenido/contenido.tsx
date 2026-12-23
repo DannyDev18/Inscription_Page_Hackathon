@@ -50,9 +50,9 @@ function FormularioTexto({ texto }: { texto: Contenido }) {
   const errorGeneral = error && error.campo !== "valor" ? error.mensaje : null;
 
   return (
-    <form onSubmit={(e) => void guardar(e)} className="space-y-4 border-b border-anil/20 pb-6">
+    <form onSubmit={(e) => void guardar(e)} className="space-y-4 border-b border-brillo/30 pb-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="text-sm font-semibold text-anil/75">
+        <p className="text-sm font-semibold text-claro/75">
           Estado: {texto.confirmado ? "Confirmado" : "Pendiente"}
         </p>
       </div>
@@ -81,7 +81,7 @@ function FormularioTexto({ texto }: { texto: Contenido }) {
           <input
             id={`contenido-${texto.clave}-confirmado`}
             type="checkbox"
-            className="size-5 shrink-0 accent-coch"
+            className="size-5 shrink-0 accent-ambar"
             checked={confirmado}
             onChange={(e) => setConfirmado(e.target.checked)}
           />
@@ -113,7 +113,7 @@ export function PanelContenido({ textos }: { textos: Contenido[] }) {
       </Mensaje>
 
       {textos.length === 0 ? (
-        <p className="text-anil/75">No hay textos configurados.</p>
+        <p className="text-claro/75">No hay textos configurados.</p>
       ) : (
         <div className="space-y-6">
           {textos.map((texto) => (

@@ -148,7 +148,7 @@ export function CamposPersonas({ datos, errores, cambiar, maximo }: Props & { ma
         <p role="status" className="mt-2 text-sm">
           {completo ? `Llegaste al máximo de ${maximo} personas.` : `${integrantes.length + 1} de ${maximo} personas.`}
         </p>
-        {errores.integrantes && <p className="mt-1 text-sm font-semibold text-coch">{errores.integrantes}</p>}
+        {errores.integrantes && <p className="mt-1 text-sm font-semibold text-alerta">{errores.integrantes}</p>}
       </div>
     </div>
   );

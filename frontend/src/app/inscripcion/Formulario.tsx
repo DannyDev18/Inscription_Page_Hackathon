@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { CamposDelEquipo, CamposPersonas } from "@/components/CamposEquipo";
 import { Codigo } from "@/components/Codigo";
 import { ElegirArchivo } from "@/components/ElegirArchivo";
-import { Faja } from "@/components/tejido/Dibujos";
+import { Placa } from "@/components/Teclado";
 import { Boton, Campo, claseBoton, Mensaje } from "@/components/ui";
 import { api, comoError, type ErrorApi, enviar, type Esquemas, subir } from "@/lib/api/navegador";
 import { dinero, fechaHora, peso } from "@/lib/formato";
@@ -167,8 +167,7 @@ function Pasos({ costo, maximo, minimo, cierra, formasPago, universidades }: Pro
         <p>
           Tu código es <strong className="text-2xl">{equipo.codigo}</strong>
         </p>
-        <Faja nombre={equipo.nombre} integrantes={equipo.integrantes.length + 1} className="h-auto w-full" />
-        <p>Esta es la faja de {equipo.nombre}. No hay otra igual.</p>
+        <Placa nombre={equipo.nombre} />
         {pendiente ? (
           <Mensaje error>{pendiente} Puedes subirlo desde tu panel sin llenar todo otra vez.</Mensaje>
         ) : (
@@ -210,7 +209,7 @@ function Pasos({ costo, maximo, minimo, cierra, formasPago, universidades }: Pro
       <ol className="flex gap-2" aria-label="Pasos">
         {PASOS.map((nombre, i) => (
           <li key={nombre} aria-current={i === paso ? "step" : undefined} className="grow basis-0">
-            <span className={`block h-2 ${i <= paso ? "bg-coch" : "bg-anil/15"}`} />
+            <span className={`block h-2 ${i <= paso ? "bg-ambar" : "bg-brillo/15"}`} />
             <span className="sr-only sm:not-sr-only sm:text-sm">
               {i + 1}. {nombre}
             </span>
@@ -309,7 +308,7 @@ function Pasos({ costo, maximo, minimo, cierra, formasPago, universidades }: Pro
                   setAcepta(e.target.checked);
                   setErrores({});
                 }}
-                className="mt-1 size-6 shrink-0 accent-coch"
+                className="mt-1 size-6 shrink-0 accent-ambar"
               />
               <span>
                 Acepto las{" "}
@@ -324,7 +323,7 @@ function Pasos({ costo, maximo, minimo, cierra, formasPago, universidades }: Pro
               </span>
             </label>
             {errores.acepta && (
-              <p id="acepta-error" className="mt-1 text-sm font-semibold text-coch">
+              <p id="acepta-error" className="mt-1 text-sm font-semibold text-alerta">
                 {errores.acepta}
               </p>
             )}
@@ -351,7 +350,7 @@ function Progreso({ avance }: { avance: number }) {
   return (
     <label className="block">
       Subiendo el comprobante: {avance} %
-      <progress value={avance} max={100} className="block h-3 w-full accent-coch" />
+      <progress value={avance} max={100} className="block h-3 w-full accent-ambar" />
     </label>
   );
 }
@@ -366,7 +365,7 @@ function Resumen({
   children: React.ReactNode;
 }) {
   return (
-    <section className="flex items-start justify-between gap-4 border-b-2 border-anil/15 pb-4">
+    <section className="flex items-start justify-between gap-4 border-b-2 border-brillo/30 pb-4">
       <div className="min-w-0">
         <h3 className="font-bold">{titulo}</h3>
         {children}

@@ -59,7 +59,7 @@ export function PanelReto({ reto }: { reto: Reto | null }) {
 
   return (
     <div className="space-y-8">
-      <div className="space-y-2 border-b border-anil/20 pb-4">
+      <div className="space-y-2 border-b border-brillo/30 pb-4">
         <p className="font-semibold">
           {reto?.liberado_en
             ? `Estado: Liberado el ${fechaHora(reto.liberado_en)}.`
@@ -118,10 +118,10 @@ export function PanelReto({ reto }: { reto: Reto | null }) {
       </form>
 
       {!liberado && (
-        <section className="space-y-4 border-t border-anil/20 pt-6">
+        <section className="space-y-4 border-t border-brillo/30 pt-6">
           <h2 className="text-2xl font-bold">Liberación</h2>
           {confirmando ? (
-            <div className="space-y-4 border-2 border-coch p-4">
+            <div className="space-y-4 border-2 border-alerta p-4">
               <p className="font-semibold">
                 Lo verán todos los equipos confirmados y se les avisará por correo. No se puede deshacer.
               </p>
@@ -140,7 +140,7 @@ export function PanelReto({ reto }: { reto: Reto | null }) {
                 Liberar reto
               </Boton>
               {!reto && (
-                <p className="text-sm text-anil/75">Guarda el reto primero para poder liberarlo.</p>
+                <p className="text-sm text-claro/75">Guarda el reto primero para poder liberarlo.</p>
               )}
             </div>
           )}
