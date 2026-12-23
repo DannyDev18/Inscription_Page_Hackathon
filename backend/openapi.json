@@ -1,0 +1,69 @@
+{
+  "components": {
+    "schemas": {
+      "RespuestaSalud": {
+        "properties": {
+          "estado": {
+            "enum": [
+              "ok",
+              "falla"
+            ],
+            "title": "Estado",
+            "type": "string"
+          },
+          "partes": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "title": "Partes",
+            "type": "object"
+          }
+        },
+        "required": [
+          "estado",
+          "partes"
+        ],
+        "title": "RespuestaSalud",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "Hatary Shunko Innovation",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/salud": {
+      "get": {
+        "operationId": "obtener_salud_api_salud_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaSalud"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaSalud"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Obtener Salud",
+        "tags": [
+          "salud"
+        ]
+      }
+    }
+  }
+}
