@@ -1,0 +1,49 @@
+# Entorno desechable para las pruebas de extremo a extremo: imágenes de producción y un buzón de correo falso.
+# No lee secretos del .env ni usa sus volúmenes. Ver "Pruebas de extremo a extremo" en el README.
+x-entorno: &entorno
+  ENTORNO: desarrollo
+  SITE_URL: http://localhost:3200
+  CLAVE_SECRETA: clave-solo-para-pruebas-de-extremo-a-extremo
+  DATABASE_URL: postgresql+psycopg://hatary:pruebas@hatary-db:5432/hatary
+  SMTP_HOST: correo
+  SMTP_PORT: "1025"
+  SMTP_USER: pruebas
+  SMTP_PASS: pruebas
+  CORREO_REMITENTE: avisos@pruebas.ec
+
+name: hatary-e2e
+
+services:
+  hatary-web:
+    environment:
+      SITE_URL: http://localhost:3200
+    ports:
+      - "127.0.0.1:3200:3000"
+
+  hatary-api:
+    environment:
+      <<: *entorno
+      ADMIN_CORREO: admin@pruebas.ec
+      ADMIN_CLAVE_INICIAL: clave inicial de pruebas
+
+  hatary-tareas:
+    environment: *entorno
+
+  hatary-db:
+    environment:
+      POSTGRES_PASSWORD: pruebas
+
+  hatary-respaldo:
+    profiles: ["respaldo"]
+
+  correo:
+    image: axllent/mailpit:v1.27
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+    ports:
+      - "127.0.0.1:3225:8025"
+
+networks:
+  dokploy-network:
+    external: false

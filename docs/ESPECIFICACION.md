@@ -2,9 +2,9 @@
 
 Página pública, inscripción de equipos y panel de administración de la hackatón de la **Célula Académica de la FISEI**, Universidad Técnica de Ambato.
 
-**Cómo usar este archivo:** guárdalo como `docs/ESPECIFICACION.md` en el repositorio, junto con el mockup en `docs/mockup/index.html`. Pide a tu agente que construya una fase a la vez (sección 14).
+**Cómo usar este archivo:** guárdalo como `docs/ESPECIFICACION.md` en el repositorio. Pide a tu agente que construya una fase a la vez (sección 14).
 
-**Si algo se contradice**, manda este orden: sección 5 (inscripción), resto de este archivo, mockup. El mockup manda solo en lo visual.
+**Si algo se contradice**, manda la sección 5 (inscripción). No hay mockup: lo visual sigue las secciones 12 y 13 y lo ya construido en `frontend/src/components/`.
 
 ---
 
@@ -76,7 +76,7 @@ Es la única persona del equipo que tiene acceso.
 6. **Correos con reintento:** si falla un envío, la inscripción no se pierde.
 7. **Recordatorio** antes del cierre a equipos pendientes o rechazados.
 8. **Borrador** guardado en el navegador mientras se llena el formulario.
-9. **Faja del equipo:** patrón tejido único generado con el nombre, con un hilo por integrante.
+9. **Placa del equipo:** su nombre escrito en teclas, con la inicial de cada palabra encendida.
 
 ### Fuera de esta versión
 Pagos con tarjeta, calificación en línea del jurado, certificados automáticos, chat y app móvil.
@@ -159,7 +159,8 @@ hatary-shunko/
   .env.example
   docker-compose.dokploy.yml           producción
   docker-compose.dev.yml               cambios para desarrollo local
-  docs/ESPECIFICACION.md, docs/mockup/index.html
+  docker-compose.pruebas.yml           entorno desechable para las pruebas de extremo a extremo
+  docs/ESPECIFICACION.md
   frontend/
     Dockerfile
     next.config.ts
@@ -171,13 +172,12 @@ hatary-shunko/
         ingresar/                      código por correo del líder
         equipo/                        estado, avisos, cronograma
         equipo/editar/, equipo/reto/, equipo/entrega/
-        admin/ingresar/                correo y contraseña
+        admin/ingresar/, admin/clave/  correo, contraseña y cambio de contraseña
         admin/(panel)/equipos/, equipos/[id]/
-        admin/(panel)/avisos/, reto/, entregas/, ajustes/, cuentas/
+        admin/(panel)/avisos/, reto/, entregas/, ajustes/, contenido/, cuentas/
       components/landing/              secciones con GSAP
-      components/tejido/               faja y corazón
-      components/ui/
-      contenido/evento.ts              textos públicos, con marca de confirmado
+      components/teclas.ts, Teclado.tsx  teclado y placa del equipo
+      components/*.tsx                 botones, campos y piezas compartidas
       lib/api/                         cliente y tipos generados
   backend/
     Dockerfile
@@ -270,7 +270,7 @@ El uso de fotos y los avisos de otros eventos **no van en esta casilla**. Si se 
 3. El servidor valida todo y crea el equipo como **Pendiente**, dentro de una transacción del backend.
 4. El navegador envía el comprobante a `/api/equipo/comprobante`, con barra de progreso.
 5. El backend lo guarda como temporal, comprueba tipo y tamaño, lo mueve a su lugar definitivo y pasa la inscripción a **En revisión**.
-6. Se muestra la confirmación con el código `HS-0000` y la faja del equipo. Se envía el correo al líder.
+6. Se muestra la confirmación con el código `HS-0000` y la placa del equipo. Se envía el correo al líder.
 
 Si falla el paso 4 o 5, el equipo queda **Pendiente** y el líder puede subir el comprobante desde su panel sin llenar todo otra vez.
 
@@ -319,7 +319,17 @@ Pendiente --sube comprobante--> En revisión --Finanzas aprueba--> Confirmada
 
 ## 7. Base de datos
 
-Esquema probado en PostgreSQL. Los textos públicos viven en `frontend/src/contenido/evento.ts`, no en la base. Fechas, costo y tamaño de equipo sí están en la base y los cambia el Admin.
+Esquema probado en PostgreSQL. Nada de esto se fija en el código: fechas, costo, textos, roles, permisos y límites están en la base y se cambian desde `/admin`.
+
+El SQL de abajo es la primera migración. La segunda (`0002_roles_parametros_contenido.py`) agrega:
+
+| Tabla | Qué guarda | Dónde se cambia |
+|---|---|---|
+| `roles`, `permisos`, `roles_permisos` | Qué puede hacer cada rol y si pide un código por correo al entrar. `organizadores.rol` apunta a `roles` | `/admin/cuentas` |
+| `parametros` | Duración de códigos y sesiones, intentos, plazos y avisos, cada uno con mínimo y máximo | `/admin/ajustes` |
+| `contenido` | Textos públicos. Solo se publican los que tienen `confirmado` | `/admin/contenido` |
+
+La lista de permisos sí es fija, porque cada uno protege un caso de uso concreto. Siempre debe quedar al menos una cuenta activa que pueda gestionar cuentas.
 
 ```sql
 create type estado_inscripcion as enum ('pendiente','en_revision','confirmada','rechazada');
@@ -495,7 +505,7 @@ FastAPI publica la documentación en `/api/docs` solo en desarrollo.
 
 | Método y ruta | Acceso | Qué hace |
 |---|---|---|
-| `GET /api/evento` | Público | Fechas, costo, fase y límites de equipo |
+| `GET /api/evento` | Público | Fase, fechas, costo, límites de equipo y textos confirmados |
 | `GET /api/equipos/nombre-disponible` | Público, con límite | Comprueba el nombre |
 | `POST /api/sesion/codigo` | Público, con límite | Envía el código al correo |
 | `POST /api/sesion/lider` | Público, con límite | Cambia el código por una sesión |
@@ -520,33 +530,33 @@ FastAPI publica la documentación en `/api/docs` solo en desarrollo.
 | `GET /api/admin/entregas/{id}/presentacion` | Admin, Organizador | Abre el PDF |
 | `GET` y `PATCH /api/admin/evento` | Admin | Fechas, costo y límites |
 | `GET`, `POST` y `PATCH /api/admin/cuentas` | Admin | Crea y desactiva organizadores |
+| `POST /api/sesion/clave` | Organizadores | Cambia la propia contraseña |
+| `PATCH /api/admin/equipos/{id}/correo` | Admin | Cambia el correo del líder y cierra sus sesiones |
+| `POST /api/admin/equipos/{id}/reabrir` | Admin | Devuelve una Confirmada a En revisión, con motivo |
+| `GET`, `PUT` y `DELETE /api/admin/roles` | Admin | Roles y sus permisos |
+| `GET` y `PUT /api/admin/contenido` | Admin | Textos públicos |
+| `GET` y `PUT /api/admin/parametros` | Admin | Límites y plazos |
 | `GET /api/salud` | Público | Estado de API, base y volumen |
+
+La columna de acceso muestra los roles iniciales. Lo que se comprueba es el permiso, así que un rol nuevo funciona sin tocar el código.
 
 **Errores:** siempre `{"codigo": "nombre_repetido", "mensaje": "Ya hay un equipo con ese nombre. Prueba otro.", "campo": "nombre"}`. Estados: 401 sin sesión, 403 sin permiso, 404 no existe, 409 choque de estado o nombre, 413 archivo grande, 422 dato inválido, 429 demasiados intentos.
 
 ### Ejemplo: aprobar un pago
 ```python
 # backend/app/dominio/pagos.py
-from uuid import UUID
-
-from app.dominio.errores import ConflictoDeEstado, SinPermiso
-from app.dominio.puertos import Organizador, Reloj, UnidadDeTrabajo
-
-PUEDEN_REVISAR = {"admin", "finanzas"}
-
-
-def aprobar_pago(uow: UnidadDeTrabajo, reloj: Reloj, quien: Organizador, comprobante_id: UUID) -> None:
-    if quien.rol not in PUEDEN_REVISAR:
-        raise SinPermiso()
-    with uow:
-        # UPDATE ... WHERE estado = 'en_revision' RETURNING equipo_id
-        equipo_id = uow.comprobantes.aprobar_si_en_revision(comprobante_id, quien.id, reloj.ahora())
-        if equipo_id is None:
-            raise ConflictoDeEstado("Otra persona ya revisó este comprobante.")
-        uow.equipos.marcar_confirmado(equipo_id)
-        uow.correos.encolar(clave=f"confirmada:{comprobante_id}", plantilla="confirmada", equipo_id=equipo_id)
-        uow.bitacora.anotar(quien.id, "aprobar_pago", equipo_id)
-        uow.confirmar()
+def aprobar_pago(r: Recursos, quien: Sesion | None, comprobante_id: str) -> None:
+    autor = exigir(quien, "revisar_pagos")
+    with r.bd as bd:
+        equipo = bd.resolver_comprobante(comprobante_id, "aprobado", autor, r.ahora())
+        if equipo is None or not bd.cambiar_estado(equipo["id"], "en_revision", "confirmada"):
+            raise _ya_revisado()
+        evento = bd.evento()
+        datos = {"nombre": equipo["nombre"], "inicia": evento.inicia.isoformat() if evento else None}
+        bd.encolar(
+            f"confirmada:{comprobante_id}:{equipo['veces']}", equipo["lider_correo"], "confirmada", datos
+        )
+        bd.anotar(autor, "aprobar_pago", "comprobante", comprobante_id, equipo_id=equipo["id"])
 ```
 Pago, inscripción, correo y bitácora se guardan juntos o no se guarda nada.
 
@@ -586,7 +596,7 @@ Los cambios de estado usan `update ... where estado = 'en_revision'` y comprueba
 ## 9. Panel de administración
 
 - **Dónde:** `/admin`. Desde aquí el Admin aprueba inscripciones, publica avisos, libera el reto, revisa entregas, cambia fechas y costo, y gestiona cuentas. Cada acción la ejecuta y autoriza el backend.
-- **Acceso:** el correo es el usuario, con contraseña de 12 caracteres o más. Las cuentas las crea un Admin; no hay registro público. Máximo 5 intentos fallidos en 15 minutos. Se recomienda segundo factor para Admin y Finanzas.
+- **Acceso:** el correo es el usuario, con contraseña de 12 caracteres o más. Las cuentas las crea un Admin; no hay registro público. Máximo 5 intentos fallidos en 15 minutos. El segundo factor es un código por correo que se activa por rol en `/admin/cuentas`: actívalo para Admin y Finanzas cuando el envío de correos esté probado.
 - **Dos accesos separados:** el código por correo de los líderes se rechaza si el correo es de un organizador. Si no, se podría entrar al panel sin contraseña.
 - **Primera cuenta:** al arrancar, si no hay organizadores, el backend crea un Admin con `ADMIN_CORREO` y `ADMIN_CLAVE_INICIAL`. Debe cambiar la contraseña al entrar; después se borran ambas variables.
 - **Sesión:** cookie `HttpOnly`, `Secure` y `SameSite=Lax`, de 8 horas para organizadores y 7 días para líderes. Al desactivar una cuenta se cierran sus sesiones.
@@ -669,21 +679,23 @@ ADMIN_CLAVE_INICIAL=      # solo para el primer arranque
 
 ## 12. Identidad visual
 
-Concepto: **un equipo es un tejido.** Un corazón (*shunko*) hecho de células, y una faja única por equipo. El patrón es geométrico e inventado; no copiar símbolos de una comunidad concreta sin su permiso.
+Sale del banner publicitario: un teclado de noche, luz azul, titular condensado y gastado, y etiquetas ámbar.
 
 | Variable | Color | Uso |
 |---|---|---|
-| `--coch` | `#c40d4e` | Portada y botones sobre blanco |
-| `--anil` | `#1c1560` | Texto, agenda, pie |
-| `--sol` | `#ffc800` | Botón principal de portada, sede |
-| `--rosa` / `--turquesa` / `--naranja` | `#ff5c9a` / `#19b8a6` / `#ff8a2b` | Solo hilos |
-| `--papel` | `#ffffff` | Fondo del formulario |
+| `--noche` | `#070b23` | Fondo |
+| `--marino` | `#0e1644` | Teclas, bandas y encabezado del panel |
+| `--indigo` | `#2832ae` | Resplandor, bandas de costo y sede |
+| `--brillo` | `#7c89ff` | Contornos y bordes de campos |
+| `--ambar` | `#fab13e` | Etiquetas, teclas encendidas y botón principal |
+| `--claro` | `#fcfbf7` | Texto |
+| `--alerta` / `--exito` | `#ff9494` / `#5fe0a8` | Solo errores y estados |
 
-- **Letra:** Anybody (ancho variable) en títulos y Albert Sans en texto, con `next/font`. Las tres líneas del título ocupan el mismo ancho variando la anchura de la letra.
-- **Evitar:** fotos genéricas de teclados, degradados morados, tarjetas idénticas con sombra, íconos emoji, palabras sueltas en otro color, etiquetas en mayúsculas sobre cada título y rayas de adorno.
+- **Letra:** Anton en titulares, Poppins en texto y Nothing You Could Do solo para la última palabra del nombre. Archivos locales con `next/font`.
+- **Etiqueta:** los títulos de sección usan la píldora con bloque inclinado del banner (`.etiqueta`).
+- **Teclado:** la distribución está en `components/teclas.ts` y el dibujo en `components/Teclado.tsx`. Es SVG propio; no usar fotos genéricas de teclados.
 - **Logos:** Célula Académica, FISEI y UTA en archivos originales, sin redibujar ni recolorear.
 - **Estados:** siempre con texto, no solo con color.
-- **Tejido:** portar `tejer`, `azar`, `faja` y `corazon` del mockup a `components/tejido/tejido.ts`, como funciones puras que devuelven los trazos del SVG.
 
 ---
 
@@ -694,7 +706,7 @@ Las skills instaladas traen estas guías. El agente debe leerlas antes de animar
 | Skill | Para qué se usa aquí |
 |---|---|
 | `gsap-react` | `useGSAP`, alcance y limpieza en Next |
-| `gsap-timeline` | Secuencia del corazón |
+| `gsap-timeline` | Escritura en el teclado |
 | `gsap-scrolltrigger` | Animaciones ligadas al scroll |
 | `gsap-performance` | Rendimiento en celulares |
 | `gsap-core`, `gsap-utils`, `gsap-plugins`, `gsap-frameworks` | Consulta puntual |
@@ -703,10 +715,10 @@ Las skills instaladas traen estas guías. El agente debe leerlas antes de animar
 
 | # | Sección | Contenido | Movimiento |
 |---|---|---|---|
-| 1 | Inicio | Nombre, fecha, lugar, botón según la fase | El corazón se teje fila por fila al cargar, una vez |
-| 2 | Qué es | Significado del nombre, qué se hace, quién participa | **Momento principal:** el corazón queda fijo y sus hilos se separan en 5 al avanzar, uno por integrante |
+| 1 | Inicio | Nombre, fecha, lugar, botón según la fase | El teclado escribe el nombre al cargar, una vez |
+| 2 | Cómo funciona | Significado del nombre, quién participa, tres pasos | **Momento principal:** el teclado se endereza y escribe EQUIPO, RETO y ENTREGA al avanzar |
 | 3 | Costo e inscripción | Costo, formas de pago, fecha límite, pasos | Ninguno |
-| 4 | Agenda | Dos días | Una faja se teje a lo ancho con el scroll |
+| 4 | Agenda | Dos días | Ninguno |
 | 5 | Reglas y evaluación | Reglas clave, criterios con su peso | Barras de criterios crecen una vez |
 | 6 | Premios | Solo si están confirmados | Ninguno |
 | 7 | Jurado y auspiciantes | Nombres y logos confirmados | Ninguno |
@@ -726,37 +738,7 @@ Las skills instaladas traen estas guías. El agente debe leerlas antes de animar
 - El contenido debe leerse aunque falle el JavaScript. Sin scroll suavizado artificial. Sin `markers` en producción.
 - GSAP se carga solo en la portada, no en el formulario ni en los paneles.
 
-### Ejemplo base
-```tsx
-"use client";
-import { useRef } from "react";
-import { gsap, useGSAP } from "./gsap"; // registra useGSAP y ScrollTrigger una vez
-import { Corazon } from "@/components/tejido/Dibujos";
-
-export function QueEs({ children }: { children: React.ReactNode }) {
-  const zona = useRef<HTMLElement>(null);
-
-  useGSAP(() => {
-    const mm = gsap.matchMedia();
-    mm.add("(min-width: 1024px) and (prefers-reduced-motion: no-preference)", () => {
-      gsap
-        .timeline({
-          defaults: { ease: "none" },
-          scrollTrigger: { trigger: zona.current, start: "top top", end: "+=120%", pin: true, scrub: 1 },
-        })
-        .to("[data-hilo]", { x: (i) => (i - 2) * 46, stagger: 0.08 })
-        .to("[data-hilo]", { x: 0 });
-    });
-  }, { scope: zona });
-
-  return (
-    <section ref={zona} id="que-es">
-      <Corazon separarHilos={5} />
-      {children}
-    </section>
-  );
-}
-```
+El ejemplo vivo es `components/landing/ComoFunciona.tsx`. La propuesta de portada en 3D está en `docs/PORTADA-3D.md` y no está construida.
 
 ---
 
@@ -765,7 +747,7 @@ export function QueEs({ children }: { children: React.ReactNode }) {
 Fechas propuestas, contando hacia atrás desde el evento.
 
 ### Fase 0. Base (28 al 30 de diciembre)
-Frontend y backend, capas, primera migración, `.env` único, tejido y pruebas en marcha.
+Frontend y backend, capas, primera migración, `.env` único y pruebas en marcha.
 - [ ] Todo arranca con un solo comando y un solo `.env`.
 - [ ] Ambos compilan y pasan lint y pruebas. Importar infraestructura desde dominio da error.
 - [ ] `/api/salud` responde a través de Next.
@@ -1122,7 +1104,8 @@ Lee docs/ESPECIFICACION.md completo antes de escribir código.
 - Respeta las tres capas planas de la sección 4: api, dominio e infraestructura. No crees más capas ni subcarpetas dentro de ellas. El dominio no importa librerías externas.
 - No uses Supabase, Firebase ni Vercel. Todo se despliega con Dokploy en el servidor privado.
 - Un solo .env en la raíz. No crees otros.
-- No inventes datos del evento. Lo pendiente se deja en frontend/src/contenido/evento.ts con confirmado: false y no se muestra.
+- No inventes datos del evento. Los textos viven en la tabla `contenido`: lo pendiente queda con confirmado = false y no se muestra.
+- No fijes en el código roles, permisos, límites ni textos del evento: están en la base y se cambian desde /admin.
 - Cada caso de uso comprueba el permiso en el backend.
 - Para animar, usa las skills gsap-react, gsap-timeline, gsap-scrolltrigger y gsap-performance.
 - Escribe la prueba de cada regla del dominio antes de implementarla.
@@ -1133,4 +1116,4 @@ Lee docs/ESPECIFICACION.md completo antes de escribir código.
 
 Primer mensaje sugerido:
 
-> Lee `docs/ESPECIFICACION.md` y `docs/mockup/index.html`. Construye solo la Fase 0. Antes de empezar, dime qué decisiones de la sección 17 te bloquean y qué vas a asumir.
+> Lee `docs/ESPECIFICACION.md`. Construye solo la Fase 0. Antes de empezar, dime qué decisiones de la sección 17 te bloquean y qué vas a asumir.

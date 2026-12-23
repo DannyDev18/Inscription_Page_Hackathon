@@ -6,7 +6,8 @@ Lee docs/ESPECIFICACION.md completo antes de escribir código.
 - Respeta las tres capas planas de la sección 4: api, dominio e infraestructura. No crees más capas ni subcarpetas dentro de ellas. El dominio no importa librerías externas.
 - No uses Supabase, Firebase ni Vercel. Todo se despliega con Dokploy en el servidor privado.
 - Un solo .env en la raíz. No crees otros.
-- No inventes datos del evento. Lo pendiente se deja en frontend/src/contenido/evento.ts con confirmado: false y no se muestra.
+- No inventes datos del evento. Los textos viven en la tabla `contenido`: lo pendiente queda con confirmado = false y no se muestra.
+- No fijes en el código roles, permisos, límites ni textos del evento: están en la base y se cambian desde /admin.
 - Cada caso de uso comprueba el permiso en el backend.
 - Para animar, usa las skills gsap-react, gsap-timeline, gsap-scrolltrigger y gsap-performance.
 - Escribe la prueba de cada regla del dominio antes de implementarla.

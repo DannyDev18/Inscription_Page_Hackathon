@@ -24,6 +24,15 @@ Correo de prueba, con los datos SMTP reales en `.env`:
 docker compose -f docker-compose.dokploy.yml -f docker-compose.dev.yml exec hatary-tareas python -m app.tareas --correo-prueba alguien@dominio.com
 ```
 
+## Primeros pasos en el panel
+
+1. Con `ADMIN_CORREO` y `ADMIN_CLAVE_INICIAL` en el entorno, el primer arranque crea la cuenta Admin. Entra en `/admin` y cambia la contraseña; después borra esas dos variables.
+2. En **Ajustes**, guarda las fechas, el costo y el tamaño de los equipos. Sin eso, las inscripciones no abren.
+3. En **Textos**, completa y confirma lo que se publica: formas de pago, reglas, uso de los datos, contacto. Lo que no esté confirmado no aparece.
+4. En **Cuentas**, crea una cuenta por persona y ajusta los permisos de cada rol. Cuando el correo esté probado, activa el código por correo para Admin y Finanzas.
+
+Las fotos van en `frontend/public/fotos/`. En el texto "fotos" se escribe una por línea: `archivo.jpg | descripción`.
+
 ## Comprobar los cambios
 
 ```bash
@@ -36,6 +45,18 @@ uv run pytest                 # con DATABASE_URL_PRUEBAS también prueba la migr
 npm ci
 npm run lint && npm run tipos && npm test && npm run build
 ```
+
+### Pruebas de extremo a extremo
+
+Recorren en un navegador la inscripción, el pago, el reto y la entrega, con imágenes de producción y un buzón de correo falso. Usan su propia base, que se borra al terminar. Compose lee el `.env` de la raíz para interpolar, pero este entorno no usa sus valores.
+
+```bash
+docker compose -f docker-compose.dokploy.yml -f docker-compose.pruebas.yml up -d --build --wait
+cd frontend && npx playwright install chromium && npx playwright test && cd ..
+docker compose -f docker-compose.dokploy.yml -f docker-compose.pruebas.yml down -v
+```
+
+Para repetirlas hay que empezar otra vez desde la base vacía (`down -v`).
 
 Si cambia la API: `uv run python exportar_openapi.py` en `backend/` y luego `npm run api:tipos` en `frontend/`.
 
