@@ -14,7 +14,7 @@ export default async function UsoDeDatos() {
     ["Quién es el responsable", responsable ?? porConfirmar],
     [
       "Qué datos pedimos",
-      "Del líder: nombres y apellidos, correo y celular. De los demás integrantes: solo nombres y apellidos. Del equipo: universidad, semestre y comprobante de pago. No pedimos cédula, fecha de nacimiento ni datos de salud.",
+      "Del líder: nombres y apellidos, correo y celular. De los demás integrantes: solo nombres y apellidos. Del equipo: universidad, semestre, y el comprobante, el número y la fecha del pago. No pedimos cédula, fecha de nacimiento ni datos de salud.",
     ],
     ["Para qué los usamos", "Para inscribir al equipo, verificar el pago, comunicarnos con el líder y registrar el ingreso al evento."],
     ["Base legal", base ?? porConfirmar],

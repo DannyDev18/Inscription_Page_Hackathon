@@ -6,6 +6,7 @@ import Image from "next/image";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ESTILO, leerMarca, pedirGlifos, vestir } from "./cartografia";
+import { rutaFoto } from "@/lib/formato";
 import c from "./mapa.module.css";
 import { CON_MOVIMIENTO, gsap, useGSAP } from "./movimiento";
 
@@ -166,7 +167,7 @@ export default function Mapa({
             <span data-pieza className={c.pieza}>
               <span className={c.circulo}>
                 {foto && !sinFoto ? (
-                  <Image src={`/fotos/${foto}`} alt="" width={128} height={128} onError={() => setSinFoto(true)} />
+                  <Image src={rutaFoto(foto)} unoptimized={foto.startsWith("/")} alt="" width={128} height={128} onError={() => setSinFoto(true)} />
                 ) : (
                   <span className={c.tecla}>H</span>
                 )}

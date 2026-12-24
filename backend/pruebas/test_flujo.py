@@ -3,7 +3,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 
-from conftest import AHORA, FECHAS, PDF, PNG, equipo
+from conftest import AHORA, FECHAS, PAGO, PDF, PNG, equipo
 
 CIERRE_ENTREGA = datetime(2027, 2, 5, 20, 0, tzinfo=UTC)
 
@@ -28,7 +28,9 @@ def test_flujo_completo(sistema):
     )
 
     sistema.ahora += timedelta(minutes=5)
-    assert lider.post("/api/equipo/comprobante", files={"archivo": ("p.pdf", PDF)}).status_code == 204
+    assert (
+        lider.post("/api/equipo/comprobante", data=PAGO, files={"archivo": ("p.pdf", PDF)}).status_code == 204
+    )
     detalle = finanzas.get(f"/api/admin/equipos/{equipo_id}").json()
     assert [c["estado"] for c in detalle["comprobantes"]] == ["en_revision", "rechazado"]
     nuevo = detalle["comprobantes"][0]["id"]
@@ -100,14 +102,20 @@ def test_archivos_que_no_valen(sistema):
         (grande, 413),
         (PNG + b"0" * 5 * 1024 * 1024, 413),
         (b"MZ\x90\x00" + b"0" * 50, 422),
+        (PNG[:8] + b"0" * 50, 422),  # la firma de una imagen y nada más
     ):
         respuesta = lider.post(
-            "/api/equipo/comprobante", files={"archivo": ("foto.jpg", contenido, "image/jpeg")}
+            "/api/equipo/comprobante",
+            data=PAGO,
+            files={"archivo": ("foto.jpg", contenido, "image/jpeg")},
         )
         assert respuesta.status_code == estado, respuesta.text
     assert lider.get("/api/equipo").json()["estado"] == "pendiente"
     assert [a for a in sistema.archivos.rglob("*") if a.is_file()] == []
-    assert lider.post("/api/equipo/comprobante", files={"archivo": ("pago.png", PNG)}).status_code == 204
+    assert (
+        lider.post("/api/equipo/comprobante", data=PAGO, files={"archivo": ("pago.png", PNG)}).status_code
+        == 204
+    )
 
 
 def test_entrega_en_el_segundo_limite_y_un_segundo_tarde(sistema):
@@ -149,7 +157,7 @@ def test_plazo_de_un_rechazo_cerca_del_cierre(sistema):
     mio = lider.get("/api/equipo").json()
     assert mio["puede_subir"] and not mio["puede_corregir"]
     sistema.ahora = cierre + timedelta(hours=24)
-    tarde = lider.post("/api/equipo/comprobante", files={"archivo": ("p.png", PNG)})
+    tarde = lider.post("/api/equipo/comprobante", data=PAGO, files={"archivo": ("p.png", PNG)})
     assert tarde.json()["codigo"] == "fuera_de_plazo"
 
 

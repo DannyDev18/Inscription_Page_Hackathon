@@ -3,7 +3,18 @@
 from fastapi import APIRouter, Request, Response
 
 from app.api.dependencias import Limites, Quien, R, leer_token, nombre_cookie
-from app.api.esquemas import CambiarClave, EntrarAdmin, EntrarLider, PedirCodigo, SesionActual
+from app.api.esquemas import (
+    CambiarClave,
+    CorreoCuenta,
+    CrearClave,
+    DatosEnlace,
+    EnlaceClave,
+    EntrarAdmin,
+    EntrarLider,
+    NombrePropio,
+    PedirCodigo,
+    SesionActual,
+)
 from app.api.proteccion import ip_de
 from app.dominio import acceso
 from app.dominio.errores import DatoInvalido, SinSesion
@@ -71,7 +82,7 @@ def entrar_admin(datos: EntrarAdmin, request: Request, response: Response, r: R,
 
 
 @enrutador.get("")
-def quien_soy(quien: Quien) -> SesionActual:
+def quien_soy(r: R, quien: Quien) -> SesionActual:
     if quien is None:
         raise SinSesion()
     return SesionActual(
@@ -79,9 +90,16 @@ def quien_soy(quien: Quien) -> SesionActual:
         correo=quien.correo,
         nombre=quien.nombre,
         rol=quien.rol,
+        rol_nombre=quien.rol_nombre,
+        clave_minimo=_parametros(r)["clave_minimo"] if quien.organizador_id else None,
         debe_cambiar_clave=quien.debe_cambiar_clave,
         permisos=sorted(quien.permisos),
     )
+
+
+@enrutador.patch("", status_code=204)
+def cambiar_nombre(datos: NombrePropio, r: R, quien: Quien) -> None:
+    acceso.cambiar_nombre(r, quien, datos.nombre)
 
 
 @enrutador.delete("", status_code=204)
@@ -99,3 +117,27 @@ def cambiar_clave(datos: CambiarClave, request: Request, r: R, quien: Quien, lim
         f"clave:{quien.correo if quien else ip_de(request)}", p["limite_fallos_admin"], p["ventana"]
     )
     acceso.cambiar_clave(r, quien, leer_token(request) or "", datos.actual, datos.nueva)
+
+
+@enrutador.post("/recuperar", status_code=202)
+def recuperar_clave(datos: CorreoCuenta, request: Request, r: R, limites: Limites) -> None:
+    """Responde lo mismo exista o no la cuenta."""
+    correo, p = acceso.limpiar_correo(datos.correo), _parametros(r)
+    limites.contar(f"codigo-ip:{ip_de(request)}", p["limite_por_red"], p["ventana"])
+    limites.contar(f"recuperar:{correo}", p["limite_codigos_correo"], p["ventana"])
+    acceso.recuperar_clave(r, correo)
+
+
+# El enlace viaja en el cuerpo y no en la dirección, para que no quede en los registros
+@enrutador.post("/enlace")
+def ver_enlace(datos: EnlaceClave, request: Request, r: R, limites: Limites) -> DatosEnlace:
+    p = _parametros(r)
+    limites.contar(f"enlace-ip:{ip_de(request)}", p["limite_por_red"], p["ventana"])
+    return DatosEnlace(**acceso.ver_enlace(r, datos.enlace))
+
+
+@enrutador.post("/clave-nueva", status_code=204)
+def crear_clave(datos: CrearClave, request: Request, response: Response, r: R, limites: Limites) -> None:
+    p = _parametros(r)
+    limites.contar(f"enlace-ip:{ip_de(request)}", p["limite_por_red"], p["ventana"])
+    _poner_cookie(request, response, acceso.crear_clave(r, datos.enlace, datos.clave, leer_token(request)))

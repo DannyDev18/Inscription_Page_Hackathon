@@ -2,9 +2,13 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Tarjeta } from "@/components/panel";
 import { Boton, Campo, claseBoton, Mensaje } from "@/components/ui";
-import { api, comoError, enviar, type Esquemas } from "@/lib/api/navegador";
+import { Confirmar } from "@/components/Ventanas";
+import { api, comoError, enviar, type ErrorApi, type Esquemas } from "@/lib/api/navegador";
+import { enfocar, useErrores } from "@/lib/errores";
+import { ERROR_CORREO, esCorreo } from "@/lib/validar";
 
 const OTRO = "Otro";
 
@@ -12,12 +16,13 @@ type Props = {
   equipo: Esquemas["DetalleEquipo"];
   permisos: string[];
   siguienteId: string | null;
-  /** Motivos rápidos: se editan en Textos. */
-  motivos: string[];
+  detalleUltimo: ReactNode;
+  anteriores: ReactNode;
 };
 
-export function Revision({ equipo, permisos, siguienteId, motivos }: Props) {
+export function Revision({ equipo, permisos, siguienteId, detalleUltimo, anteriores }: Props) {
   const router = useRouter();
+  const puedeVerComprobante = permisos.includes("ver_comprobantes");
   const puedeRevisar = permisos.includes("revisar_pagos");
   const puedeCorregir = permisos.includes("corregir_equipos");
 
@@ -31,11 +36,12 @@ export function Revision({ equipo, permisos, siguienteId, motivos }: Props) {
   const [errorPdf, setErrorPdf] = useState<string | null>(null);
   const montadoRef = useRef(true);
 
+  const [confirmarAprobar, setConfirmarAprobar] = useState(false);
   const [mostrarRechazo, setMostrarRechazo] = useState(false);
-  const [motivoRapido, setMotivoRapido] = useState<string>("");
+  const [motivoRapido, setMotivoRapido] = useState("");
   const [otroMotivo, setOtroMotivo] = useState("");
   const [errorCampoRechazo, setErrorCampoRechazo] = useState<string | null>(null);
-  const [enviandoRevision, setEnviandoRevision] = useState(false);
+  const [enviandoRechazo, setEnviandoRechazo] = useState(false);
   const [mensajeRevision, setMensajeRevision] = useState<string | null>(null);
   const [errorRevision, setErrorRevision] = useState<string | null>(null);
 
@@ -43,13 +49,17 @@ export function Revision({ equipo, permisos, siguienteId, motivos }: Props) {
   const [guardandoCorreo, setGuardandoCorreo] = useState(false);
   const [mensajeCorreo, setMensajeCorreo] = useState<string | null>(null);
   const [errorCorreo, setErrorCorreo] = useState<string | null>(null);
-  const [errorCampoCorreo, setErrorCampoCorreo] = useState<string | null>(null);
+  const {
+    errores: erroresCorreo,
+    tocar: tocarCorreo,
+    limpiar: limpiarCorreo,
+    delServidor: errorServidorCorreo,
+    comprobar: comprobarCorreo,
+  } = useErrores(esCorreo(correo.trim()) ? {} : { correo: ERROR_CORREO });
 
+  const [confirmarReabrir, setConfirmarReabrir] = useState(false);
   const [motivoReabrir, setMotivoReabrir] = useState("");
-  const [reabriendo, setReabriendo] = useState(false);
   const [mensajeReabrir, setMensajeReabrir] = useState<string | null>(null);
-  const [errorReabrir, setErrorReabrir] = useState<string | null>(null);
-  const [errorCampoReabrir, setErrorCampoReabrir] = useState<string | null>(null);
 
   useEffect(() => {
     montadoRef.current = true;
@@ -65,7 +75,7 @@ export function Revision({ equipo, permisos, siguienteId, motivos }: Props) {
     };
   }, [pdfUrl]);
 
-  if (!puedeRevisar && !puedeCorregir) return null;
+  if (!puedeVerComprobante && !puedeRevisar && !puedeCorregir) return null;
 
   const urlArchivo = ultimo ? `/api/admin/comprobantes/${ultimo.id}/archivo` : null;
   const esPdf = ultimo?.tipo_mime === "application/pdf";
@@ -110,9 +120,8 @@ export function Revision({ equipo, permisos, siguienteId, motivos }: Props) {
     router.refresh();
   }
 
-  async function aprobarPago() {
-    if (!ultimo) return;
-    setEnviandoRevision(true);
+  async function aprobarPago(): Promise<ErrorApi | null> {
+    if (!ultimo) return null;
     setErrorRevision(null);
     setMensajeRevision(null);
     try {
@@ -120,16 +129,13 @@ export function Revision({ equipo, permisos, siguienteId, motivos }: Props) {
         params: { path: { comprobante_id: ultimo.id } },
       });
       if (!response.ok) {
-        const fallo = comoError(error);
-        setErrorRevision(fallo.mensaje);
         if (response.status === 409) router.refresh();
-        return;
+        return comoError(error);
       }
       terminarRevision();
+      return null;
     } catch {
-      setErrorRevision(comoError(null).mensaje);
-    } finally {
-      setEnviandoRevision(false);
+      return comoError(null);
     }
   }
 
@@ -142,15 +148,17 @@ export function Revision({ equipo, permisos, siguienteId, motivos }: Props) {
 
     if (!motivoRapido) {
       setErrorCampoRechazo("Elige un motivo de rechazo.");
+      enfocar("motivo-rechazo-0");
       return;
     }
     const motivo = motivoRapido === OTRO ? otroMotivo.trim() : motivoRapido;
     if (motivoRapido === OTRO && motivo.length < 5) {
       setErrorCampoRechazo("Escribe al menos 5 caracteres.");
+      enfocar("motivo-rechazo-otro");
       return;
     }
 
-    setEnviandoRevision(true);
+    setEnviandoRechazo(true);
     try {
       const { response, error } = await api.POST("/api/admin/comprobantes/{comprobante_id}/rechazar", {
         params: { path: { comprobante_id: ultimo.id } },
@@ -160,6 +168,7 @@ export function Revision({ equipo, permisos, siguienteId, motivos }: Props) {
         const fallo = comoError(error);
         if (fallo.campo === "motivo" && motivoRapido === OTRO) {
           setErrorCampoRechazo(fallo.mensaje);
+          enfocar("motivo-rechazo-otro");
         } else {
           setErrorRevision(fallo.mensaje);
         }
@@ -170,7 +179,7 @@ export function Revision({ equipo, permisos, siguienteId, motivos }: Props) {
     } catch {
       setErrorRevision(comoError(null).mensaje);
     } finally {
-      setEnviandoRevision(false);
+      setEnviandoRechazo(false);
     }
   }
 
@@ -178,14 +187,9 @@ export function Revision({ equipo, permisos, siguienteId, motivos }: Props) {
     e.preventDefault();
     setMensajeCorreo(null);
     setErrorCorreo(null);
-    setErrorCampoCorreo(null);
+    if (!comprobarCorreo()) return;
 
     const nuevo = correo.trim();
-    if (!nuevo) {
-      setErrorCampoCorreo("Escribe el nuevo correo.");
-      return;
-    }
-
     setGuardandoCorreo(true);
     const error = await enviar(
       api.PATCH("/api/admin/equipos/{equipo_id}/correo", {
@@ -196,11 +200,9 @@ export function Revision({ equipo, permisos, siguienteId, motivos }: Props) {
     setGuardandoCorreo(false);
 
     if (error) {
-      if (error.campo === "correo") {
-        setErrorCampoCorreo(error.mensaje);
-      } else {
-        setErrorCorreo(error.mensaje);
-      }
+      errorServidorCorreo(error);
+      if (error.campo) enfocar(error.campo);
+      else setErrorCorreo(error.mensaje);
       return;
     }
 
@@ -209,280 +211,304 @@ export function Revision({ equipo, permisos, siguienteId, motivos }: Props) {
     router.refresh();
   }
 
-  async function reabrirInscripcion(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setMensajeReabrir(null);
-    setErrorReabrir(null);
-    setErrorCampoReabrir(null);
-
-    const motivo = motivoReabrir.trim();
-    if (!motivo) {
-      setErrorCampoReabrir("Escribe el motivo.");
-      return;
-    }
-
-    setReabriendo(true);
-    const error = await enviar(
-      api.POST("/api/admin/equipos/{equipo_id}/reabrir", {
+  async function reabrirInscripcion(): Promise<ErrorApi | null> {
+    try {
+      const { response, error } = await api.POST("/api/admin/equipos/{equipo_id}/reabrir", {
         params: { path: { equipo_id: equipo.id } },
-        body: { motivo },
-      }),
-    );
-    setReabriendo(false);
-
-    if (error) {
-      if (error.campo === "motivo") {
-        setErrorCampoReabrir(error.mensaje);
-      } else {
-        setErrorReabrir(error.mensaje);
+        body: { motivo: motivoReabrir.trim() },
+      });
+      if (!response.ok) {
+        const fallo = comoError(error);
+        if (response.status === 409) router.refresh();
+        if (fallo.campo === "motivo") enfocar("motivo-reabrir");
+        return fallo;
       }
-      return;
+      setMotivoReabrir("");
+      setMensajeRevision(null);
+      setMensajeReabrir("La inscripción volvió a revisión.");
+      router.refresh();
+      return null;
+    } catch {
+      return comoError(null);
     }
-
-    setMotivoReabrir("");
-    setMensajeRevision(null);
-    setMensajeReabrir("La inscripción volvió a revisión.");
-    router.refresh();
   }
 
   return (
-    <div className="space-y-8">
-      {puedeRevisar && (
-        <section aria-labelledby="revision-pago" className="space-y-4 border-t-2 border-brillo pt-5">
-          <h2 id="revision-pago" className="text-xl font-bold">
-            Revisión del comprobante
-          </h2>
+    <>
+      {(puedeVerComprobante || puedeRevisar) && (
+        <Tarjeta titulo={puedeRevisar ? "Revisión del comprobante" : "Comprobante"}>
+          <div className="space-y-5">
+            {mensajeRevision && <Mensaje>{mensajeRevision}</Mensaje>}
+            {errorRevision && <Mensaje error>{errorRevision}</Mensaje>}
 
-          {mensajeRevision && <Mensaje>{mensajeRevision}</Mensaje>}
-          {errorRevision && <Mensaje error>{errorRevision}</Mensaje>}
+            {!ultimo || !urlArchivo ? (
+              <p className="text-claro/80">
+                {puedeRevisar ? "No hay comprobante para revisar." : "Todavía no han subido comprobantes."}
+              </p>
+            ) : (
+              <>
+                {detalleUltimo}
 
-          {!ultimo || !urlArchivo ? (
-            <p className="text-claro/80">No hay comprobante para revisar.</p>
-          ) : (
-            <div className="space-y-4">
-              {esPdf ? (
-                <div className="space-y-3">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <Boton tono="claro" disabled={cargandoPdf} onClick={abrirPdf}>
-                      {cargandoPdf ? "Cargando PDF..." : "Ver PDF"}
-                    </Boton>
-                    {pdfUrl && (
-                      <a
-                        href={pdfUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={claseBoton("claro")}
-                      >
-                        Abrir en otra pestaña
-                      </a>
-                    )}
-                  </div>
-                  {errorPdf && <Mensaje error>{errorPdf}</Mensaje>}
-                  {pdfUrl && (
-                    <iframe
-                      src={pdfUrl}
-                      title="Comprobante en PDF"
-                      className="h-[36rem] w-full border-2 border-brillo/30"
-                    />
-                  )}
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Boton
-                      tono="claro"
-                      disabled={zoom >= 300}
-                      onClick={() => setZoom((valor) => Math.min(300, valor + 50))}
-                    >
-                      Acercar
-                    </Boton>
-                    <Boton
-                      tono="claro"
-                      disabled={zoom <= 100}
-                      onClick={() => setZoom((valor) => Math.max(100, valor - 50))}
-                    >
-                      Alejar
-                    </Boton>
-                    <Boton tono="claro" disabled={zoom === 100} onClick={() => setZoom(100)}>
-                      Ajustar
-                    </Boton>
-                    <span className="text-sm font-semibold text-claro/75">{zoom}%</span>
-                  </div>
-                  <div
-                    className="max-h-[36rem] overflow-auto border-2 border-brillo/30 bg-marino p-2"
-                    tabIndex={0}
-                    role="region"
-                    aria-label="Imagen del comprobante"
-                  >
-                    <Image
-                      src={urlArchivo}
-                      alt={`Comprobante de ${equipo.nombre}`}
-                      width={1200}
-                      height={1600}
-                      unoptimized
-                      style={{ width: `${zoom}%`, height: "auto", maxWidth: "none" }}
-                    />
-                  </div>
-                </div>
-              )}
-
-              {equipo.estado === "en_revision" && (
-                <div className="space-y-4 pt-2">
-                  <div className="flex flex-wrap gap-3">
-                    <Boton disabled={enviandoRevision} onClick={aprobarPago}>
-                      {enviandoRevision ? "Guardando..." : "Aprobar pago"}
-                    </Boton>
-                    <Boton
-                      tono="peligro"
-                      disabled={enviandoRevision}
-                      aria-expanded={mostrarRechazo}
-                      onClick={() => {
-                        setMostrarRechazo((abierto) => !abierto);
-                        setErrorCampoRechazo(null);
-                      }}
-                    >
-                      Rechazar pago
-                    </Boton>
-                  </div>
-
-                  {mostrarRechazo && (
-                    <form
-                      onSubmit={rechazarPago}
-                      className="max-w-xl space-y-4 border-l-4 border-alerta bg-alerta/5 p-4"
-                    >
-                      <fieldset className="space-y-2">
-                        <legend className="mb-2 font-semibold">Motivo del rechazo</legend>
-                        {[...motivos, OTRO].map((opcion) => (
-                          <label
-                            key={opcion}
-                            className="flex min-h-11 cursor-pointer items-center gap-3 py-1"
+                {puedeVerComprobante &&
+                  (esPdf ? (
+                    <div className="space-y-3">
+                      <div className="flex flex-wrap items-center gap-3">
+                        <Boton tono="claro" disabled={cargandoPdf} onClick={abrirPdf}>
+                          {cargandoPdf ? "Cargando PDF…" : "Ver PDF"}
+                        </Boton>
+                        {pdfUrl && (
+                          <a
+                            href={pdfUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={claseBoton("claro")}
                           >
-                            <input
-                              type="radio"
-                              name="motivo-rechazo"
-                              value={opcion}
-                              checked={motivoRapido === opcion}
-                              onChange={() => {
-                                setMotivoRapido(opcion);
-                                setErrorCampoRechazo(null);
-                              }}
-                              className="size-4 accent-ambar"
-                            />
-                            <span>{opcion}</span>
-                          </label>
-                        ))}
-                      </fieldset>
-
-                      {motivoRapido === OTRO && (
-                        <Campo
-                          id="motivo-rechazo-otro"
-                          etiqueta="Detalle del motivo"
-                          ayuda="Mínimo 5 caracteres."
-                          error={errorCampoRechazo}
+                            Abrir en otra pestaña
+                          </a>
+                        )}
+                      </div>
+                      {errorPdf && <Mensaje error>{errorPdf}</Mensaje>}
+                      {pdfUrl && (
+                        <iframe
+                          src={pdfUrl}
+                          title="Comprobante en PDF"
+                          className="h-[36rem] w-full rounded-lg border-2 border-brillo/30"
+                        />
+                      )}
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Boton
+                          tono="claro"
+                          disabled={zoom >= 300}
+                          onClick={() => setZoom((valor) => Math.min(300, valor + 50))}
                         >
-                          {(props) => (
-                            <textarea
-                              {...props}
-                              rows={3}
-                              required
-                              minLength={5}
-                              value={otroMotivo}
-                              onChange={(e) => setOtroMotivo(e.target.value)}
-                            />
-                          )}
-                        </Campo>
-                      )}
-
-                      {motivoRapido !== OTRO && errorCampoRechazo && (
-                        <p role="alert" className="text-sm font-semibold text-alerta">
-                          {errorCampoRechazo}
-                        </p>
-                      )}
-
-                      <div className="flex flex-wrap gap-3">
-                        <Boton type="submit" tono="peligro" disabled={enviandoRevision}>
-                          {enviandoRevision ? "Rechazando..." : "Confirmar rechazo"}
+                          Acercar
                         </Boton>
                         <Boton
                           tono="claro"
-                          disabled={enviandoRevision}
-                          onClick={() => {
-                            setMostrarRechazo(false);
-                            setErrorCampoRechazo(null);
-                          }}
+                          disabled={zoom <= 100}
+                          onClick={() => setZoom((valor) => Math.max(100, valor - 50))}
                         >
-                          Cancelar
+                          Alejar
                         </Boton>
+                        <Boton tono="claro" disabled={zoom === 100} onClick={() => setZoom(100)}>
+                          Ajustar
+                        </Boton>
+                        <span className="text-sm font-semibold tabular-nums text-claro/75">{zoom}%</span>
                       </div>
-                    </form>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-        </section>
+                      <div
+                        className="max-h-[36rem] overflow-auto rounded-lg border-2 border-brillo/30 bg-noche p-2"
+                        tabIndex={0}
+                        role="region"
+                        aria-label="Imagen del comprobante"
+                      >
+                        <Image
+                          src={urlArchivo}
+                          alt={`Comprobante de ${equipo.nombre}`}
+                          width={1200}
+                          height={1600}
+                          unoptimized
+                          style={{ width: `${zoom}%`, height: "auto", maxWidth: "none" }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+
+                {puedeRevisar && equipo.estado === "en_revision" && (
+                  <div className="space-y-4 border-t border-brillo/30 pt-4">
+                    <div className="flex flex-wrap gap-3">
+                      <Boton disabled={enviandoRechazo} onClick={() => setConfirmarAprobar(true)}>
+                        Aprobar pago
+                      </Boton>
+                      <Boton
+                        tono="peligro"
+                        disabled={enviandoRechazo}
+                        aria-expanded={mostrarRechazo}
+                        onClick={() => {
+                          setMostrarRechazo((abierto) => !abierto);
+                          setErrorCampoRechazo(null);
+                        }}
+                      >
+                        Rechazar pago
+                      </Boton>
+                    </div>
+
+                    {mostrarRechazo && (
+                      <form
+                        onSubmit={rechazarPago}
+                        noValidate
+                        className="space-y-4 rounded-lg border-l-4 border-alerta bg-alerta/10 p-4"
+                      >
+                        <fieldset className="space-y-1">
+                          <legend className="mb-2 font-semibold">Motivo del rechazo</legend>
+                          {[...equipo.motivos_rechazo, OTRO].map((opcion, indice) => (
+                            <label
+                              key={`${indice}-${opcion}`}
+                              className="flex min-h-11 cursor-pointer items-center gap-3 py-1"
+                            >
+                              <input
+                                id={indice === 0 ? "motivo-rechazo-0" : undefined}
+                                type="radio"
+                                name="motivo-rechazo"
+                                value={opcion}
+                                checked={motivoRapido === opcion}
+                                onChange={() => {
+                                  setMotivoRapido(opcion);
+                                  setErrorCampoRechazo(null);
+                                }}
+                                className="size-5 shrink-0 accent-ambar"
+                              />
+                              <span>{opcion}</span>
+                            </label>
+                          ))}
+                        </fieldset>
+
+                        {motivoRapido === OTRO && (
+                          <Campo
+                            id="motivo-rechazo-otro"
+                            etiqueta="Detalle del motivo"
+                            ayuda="Mínimo 5 caracteres."
+                            error={errorCampoRechazo}
+                          >
+                            {(props) => (
+                              <textarea
+                                {...props}
+                                rows={3}
+                                value={otroMotivo}
+                                onChange={(e) => {
+                                  setOtroMotivo(e.target.value);
+                                  setErrorCampoRechazo(null);
+                                }}
+                              />
+                            )}
+                          </Campo>
+                        )}
+
+                        {motivoRapido !== OTRO && errorCampoRechazo && (
+                          <p role="alert" className="text-sm font-semibold text-alerta">
+                            {errorCampoRechazo}
+                          </p>
+                        )}
+
+                        <div className="flex flex-wrap gap-3">
+                          <Boton type="submit" tono="peligro" disabled={enviandoRechazo}>
+                            {enviandoRechazo ? "Rechazando…" : "Confirmar rechazo"}
+                          </Boton>
+                          <Boton
+                            tono="claro"
+                            disabled={enviandoRechazo}
+                            onClick={() => {
+                              setMostrarRechazo(false);
+                              setErrorCampoRechazo(null);
+                            }}
+                          >
+                            Cancelar
+                          </Boton>
+                        </div>
+                      </form>
+                    )}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </Tarjeta>
       )}
 
+      {anteriores}
+
       {puedeCorregir && (
-        <section aria-labelledby="correcciones-equipo" className="space-y-6 border-t-2 border-brillo pt-5">
-          <h2 id="correcciones-equipo" className="text-xl font-bold">
-            Correcciones
-          </h2>
-
-          <form onSubmit={cambiarCorreo} className="max-w-xl space-y-4">
-            <h3 className="text-lg font-bold">Cambiar correo del líder</h3>
-            {mensajeCorreo && <Mensaje>{mensajeCorreo}</Mensaje>}
-            {errorCorreo && <Mensaje error>{errorCorreo}</Mensaje>}
-            <Campo
-              id="correo-lider"
-              etiqueta="Nuevo correo del líder"
-              ayuda="Al cambiar el correo se cierra la sesión actual del líder."
-              error={errorCampoCorreo}
-            >
-              {(props) => (
-                <input
-                  {...props}
-                  type="email"
-                  required
-                  value={correo}
-                  onChange={(e) => setCorreo(e.target.value)}
-                />
-              )}
-            </Campo>
-            <Boton type="submit" disabled={guardandoCorreo}>
-              {guardandoCorreo ? "Guardando..." : "Cambiar correo"}
-            </Boton>
-          </form>
-
-          {mensajeReabrir && <Mensaje>{mensajeReabrir}</Mensaje>}
-
-          {equipo.estado === "confirmada" && (
-            <form onSubmit={reabrirInscripcion} className="max-w-xl space-y-4 border-t border-brillo/30 pt-6">
-              <h3 className="text-lg font-bold">Volver a revisión</h3>
-              {errorReabrir && <Mensaje error>{errorReabrir}</Mensaje>}
+        <Tarjeta titulo="Correcciones">
+          <div className="space-y-6">
+            <form onSubmit={cambiarCorreo} noValidate className="space-y-4">
+              <h3 className="font-semibold">Cambiar correo del líder</h3>
+              {mensajeCorreo && <Mensaje>{mensajeCorreo}</Mensaje>}
+              {errorCorreo && <Mensaje error>{errorCorreo}</Mensaje>}
               <Campo
-                id="motivo-reabrir"
-                etiqueta="Motivo"
-                ayuda="Explica por qué la inscripción vuelve a revisión."
-                error={errorCampoReabrir}
+                id="correo"
+                etiqueta="Nuevo correo del líder"
+                ayuda="Al cambiar el correo se cierra la sesión actual del líder."
+                error={erroresCorreo.correo}
               >
                 {(props) => (
-                  <textarea
+                  <input
                     {...props}
-                    rows={3}
-                    required
-                    value={motivoReabrir}
-                    onChange={(e) => setMotivoReabrir(e.target.value)}
+                    type="email"
+                    autoCapitalize="none"
+                    maxLength={254}
+                    value={correo}
+                    onChange={(e) => {
+                      setCorreo(e.target.value);
+                      limpiarCorreo("correo");
+                      setErrorCorreo(null);
+                      setMensajeCorreo(null);
+                    }}
+                    onBlur={() => tocarCorreo("correo")}
                   />
                 )}
               </Campo>
-              <Boton type="submit" tono="peligro" disabled={reabriendo}>
-                {reabriendo ? "Guardando..." : "Volver a revisión"}
+              <Boton type="submit" tono="claro" disabled={guardandoCorreo || correo.trim() === equipo.lider_correo}>
+                {guardandoCorreo ? "Guardando…" : "Cambiar correo"}
               </Boton>
             </form>
-          )}
-        </section>
+
+            {mensajeReabrir && <Mensaje>{mensajeReabrir}</Mensaje>}
+
+            {equipo.estado === "confirmada" && (
+              <div className="space-y-3 border-t border-brillo/30 pt-6">
+                <h3 className="font-semibold">Volver a revisión</h3>
+                <p className="text-sm text-claro/80">
+                  Si aprobaste este pago por error, puedes devolver la inscripción a revisión.
+                </p>
+                <Boton tono="peligro" onClick={() => setConfirmarReabrir(true)}>
+                  Volver a revisión
+                </Boton>
+              </div>
+            )}
+          </div>
+        </Tarjeta>
       )}
-    </div>
+
+      <Confirmar
+        titulo="Aprobar pago"
+        abierto={confirmarAprobar}
+        cerrar={() => setConfirmarAprobar(false)}
+        accion="Aprobar pago"
+        hacer={aprobarPago}
+      >
+        <p>Se confirmará el equipo {equipo.nombre} y le llegará un correo.</p>
+      </Confirmar>
+
+      <Confirmar
+        titulo="Volver a revisión"
+        abierto={confirmarReabrir}
+        cerrar={() => {
+          setConfirmarReabrir(false);
+          setMotivoReabrir("");
+        }}
+        accion="Volver a revisión"
+        tono="peligro"
+        bloqueado={!motivoReabrir.trim()}
+        hacer={reabrirInscripcion}
+      >
+        <p>El equipo {equipo.nombre} dejará de estar confirmado y su pago volverá a revisión.</p>
+        <Campo
+          id="motivo-reabrir"
+          etiqueta="Motivo"
+          ayuda="Explica por qué la inscripción vuelve a revisión."
+        >
+          {(props) => (
+            <textarea
+              {...props}
+              rows={3}
+              value={motivoReabrir}
+              onChange={(e) => setMotivoReabrir(e.target.value)}
+            />
+          )}
+        </Campo>
+      </Confirmar>
+    </>
   );
 }

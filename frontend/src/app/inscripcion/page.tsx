@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Marco } from "@/components/Marco";
 import { leerEvento } from "@/lib/api/servidor";
-import { fechaHora, lineas } from "@/lib/formato";
+import { fechaHora, pares } from "@/lib/formato";
 import { Formulario } from "./Formulario";
 
 export const metadata: Metadata = { title: "Inscribir a mi equipo" };
@@ -20,8 +20,8 @@ export default async function Inscripcion() {
           maximo={abierta.max_integrantes ?? 5}
           minimo={abierta.min_integrantes ?? 1}
           cierra={abierta.inscripcion_cierra}
-          formasPago={lineas(evento.textos.formas_pago)}
-          universidades={lineas(evento.textos.universidades)}
+          formasPago={pares(evento.textos.formas_pago)}
+          universidades={pares(evento.textos.universidades)}
         />
       ) : (
         <p>

@@ -15,7 +15,13 @@ from app.dominio.errores import DemasiadosIntentos
 
 KB, MB = 1024, 1024 * 1024
 CUERPO_NORMAL = 128 * KB
-CUERPO_POR_RUTA = {"/api/equipo/comprobante": 5 * MB + 64 * KB, "/api/equipo/entregas": 10 * MB + 64 * KB}
+CUERPO_POR_RUTA = {
+    "/api/equipo/comprobante": 5 * MB + 64 * KB,
+    "/api/equipo/entregas": 10 * MB + 64 * KB,
+    "/api/admin/imagenes": 5 * MB + 64 * KB,
+    "/api/admin/reto/archivos": 10 * MB + 64 * KB,
+    "/api/admin/contenido": 512 * KB,
+}
 CABECERAS = {
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",

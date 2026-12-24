@@ -75,7 +75,7 @@ export function Menu({ nombre, enlaces, accion }: { nombre: string; enlaces: [st
           {/* En pantallas angostas cede su sitio a la inscripción: sigue dentro del menú */}
           <span className={accion && compacto ? "max-xl:hidden" : "max-sm:ml-auto"}>
             <Boton href="/equipo" chico tono="fria">
-              Ingresar
+              Mi equipo
             </Boton>
           </span>
           <button
@@ -105,7 +105,7 @@ export function Menu({ nombre, enlaces, accion }: { nombre: string; enlaces: [st
           <div className="flex flex-wrap gap-4">
             {accion && <Boton href={accion[1]}>{accion[0]}</Boton>}
             <Link href="/equipo" className="inline-flex min-h-13 items-center underline underline-offset-4">
-              Ingresar
+              Mi equipo
             </Link>
           </div>
         </div>

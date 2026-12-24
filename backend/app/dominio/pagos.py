@@ -1,12 +1,14 @@
 """Comprobantes de pago: subir, aprobar, rechazar y reabrir."""
 
 import hashlib
+import re
+from datetime import date, timedelta
 from uuid import uuid4
 
 from app.dominio.acceso import Sesion, exigir, exigir_lider
 from app.dominio.errores import ArchivoMuyGrande, ConflictoDeEstado, DatoInvalido, NoEncontrado
-from app.dominio.fases import plazo_comprobante
-from app.dominio.puertos import Recursos
+from app.dominio.fases import ECUADOR, plazo_comprobante
+from app.dominio.puertos import Fila, Recursos
 
 MAX_COMPROBANTE = 5 * 1024 * 1024
 FIRMAS = (
@@ -30,6 +32,27 @@ def validar_comprobante(contenido: bytes) -> str:
     return tipo
 
 
+def normalizar_numero(numero: str) -> str:
+    """Dos bancos escriben el mismo número con espacios, guiones o ceros por delante."""
+    return re.sub(r"[^0-9a-z]", "", numero.lower()).lstrip("0")
+
+
+def validar_pago(numero: str, fecha: date, hoy: date) -> tuple[str, str]:
+    limpio = " ".join(numero.split())
+    norma = normalizar_numero(limpio)
+    if (
+        not re.fullmatch(r"[0-9A-Za-z .\-/]{3,40}", limpio)
+        or len(norma) < 3
+        or not re.search(r"[0-9]", norma)
+    ):
+        raise DatoInvalido("Escribe el número que aparece en el comprobante.", campo="numero")
+    if fecha > hoy:
+        raise DatoInvalido("La fecha del pago no puede ser futura.", campo="fecha_pago")
+    if fecha < hoy - timedelta(days=365):
+        raise DatoInvalido("Revisa la fecha del pago: es de hace más de un año.", campo="fecha_pago")
+    return limpio, norma
+
+
 def validar_motivo(motivo: str) -> str:
     limpio = " ".join(motivo.split())
     if not 5 <= len(limpio) <= 500:
@@ -37,30 +60,40 @@ def validar_motivo(motivo: str) -> str:
     return limpio
 
 
-def subir_comprobante(r: Recursos, quien: Sesion | None, contenido: bytes) -> None:
+def _exigir_plazo(r: Recursos, bd, equipo: Fila | None) -> Fila:
+    evento = bd.evento()
+    if not equipo or not evento:
+        raise NoEncontrado("Todavía no has inscrito un equipo.", codigo="sin_equipo")
+    if equipo["estado"] not in ("pendiente", "rechazada"):
+        raise ConflictoDeEstado("Tu equipo ya tiene un comprobante enviado.")
+    ultimo = next(iter(bd.comprobantes_de(equipo["id"])), None)
+    gracia = bd.parametros()["gracia_rechazo_horas"]
+    plazo = plazo_comprobante(evento, equipo["estado"], ultimo["revisado_en"] if ultimo else None, gracia)
+    if r.ahora() > plazo:
+        raise ConflictoDeEstado("El plazo para subir el comprobante ya cerró.", codigo="fuera_de_plazo")
+    return equipo
+
+
+def subir_comprobante(
+    r: Recursos, quien: Sesion | None, contenido: bytes, numero: str, fecha_pago: date
+) -> None:
     correo = exigir_lider(quien)
     tipo = validar_comprobante(contenido)
-    huella = hashlib.sha256(contenido).hexdigest()
+    pago = validar_pago(numero, fecha_pago, r.ahora().astimezone(ECUADOR).date())
+    with r.bd as bd:  # abrir una imagen cuesta memoria: solo para quien puede subirla
+        _exigir_plazo(r, bd, bd.equipo_de(correo))
+    huella = hashlib.sha256(contenido).hexdigest()  # del original: así se reconoce el mismo archivo
+    if tipo != "application/pdf":
+        contenido, tipo = r.limpiar_imagen(contenido)
     temporal = r.archivos.guardar_temporal(contenido)
     ruta = None
     try:
         with r.bd as bd:
-            equipo = bd.equipo_de(correo, bloquear=True)
-            evento = bd.evento()
-            if not equipo or not evento:
-                raise NoEncontrado("Todavía no has inscrito un equipo.", codigo="sin_equipo")
-            if equipo["estado"] not in ("pendiente", "rechazada"):
-                raise ConflictoDeEstado("Tu equipo ya tiene un comprobante enviado.")
-            ultimo = next(iter(bd.comprobantes_de(equipo["id"])), None)
-            gracia = bd.parametros()["gracia_rechazo_horas"]
-            rechazado_en = ultimo["revisado_en"] if ultimo else None
-            plazo = plazo_comprobante(evento, equipo["estado"], rechazado_en, gracia)
-            if r.ahora() > plazo:
-                raise ConflictoDeEstado(
-                    "El plazo para subir el comprobante ya cerró.", codigo="fuera_de_plazo"
-                )
+            equipo = _exigir_plazo(r, bd, bd.equipo_de(correo, bloquear=True))
             ruta = f"{equipo['id']}/{uuid4()}"
-            comprobante_id = bd.crear_comprobante(equipo["id"], ruta, tipo, len(contenido), huella, r.ahora())
+            comprobante_id = bd.crear_comprobante(
+                equipo["id"], ruta, tipo, len(contenido), huella, *pago, fecha_pago, r.ahora()
+            )
             bd.cambiar_estado(equipo["id"], equipo["estado"], "en_revision")
             bd.encolar(
                 f"recibida:{comprobante_id}",
@@ -134,7 +167,7 @@ def reabrir_inscripcion(r: Recursos, quien: Sesion | None, equipo_id: str, motiv
 
 
 def ver_comprobante(r: Recursos, quien: Sesion | None, comprobante_id: str) -> tuple[bytes, str]:
-    autor = exigir(quien, "revisar_pagos")
+    autor = exigir(quien, "ver_comprobantes")
     with r.bd as bd:
         fila = bd.comprobante(comprobante_id)
         if not fila:

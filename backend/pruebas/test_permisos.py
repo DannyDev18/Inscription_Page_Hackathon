@@ -7,7 +7,7 @@ from io import BytesIO
 from uuid import uuid4
 
 import pytest
-from conftest import CLAVE, FECHAS, PNG, equipo
+from conftest import FECHAS, PAGO, PNG, equipo
 
 from app.dominio.entrega import validar_url
 from app.dominio.equipo import (
@@ -25,7 +25,7 @@ from app.main import crear_app
 ID = str(uuid4())
 ROL_PRUEBA = "rol_prueba"
 CLAVE_CONTENIDO = "significado"
-CLAVE_PARAMETRO = "codigo_minutos"
+ARCHIVO = {"archivo": ("foto.png", PNG)}  # se envía como formulario, no como JSON
 
 TODOS = {"admin", "finanzas", "organizador"}
 PAGOS = {"admin", "finanzas"}
@@ -34,19 +34,23 @@ SOLO_ADMIN = {"admin"}
 
 # Escrita a mano desde la especificación de roles, nunca calculada desde la base.
 MATRIZ: list[tuple[str, str, dict | None, set[str]]] = [
-    # ver_equipos: los tres roles
+    # cualquier cuenta del panel
+    ("GET", "/api/admin/resumen", None, TODOS),
+    # ver_equipos y exportar_equipos: los tres roles
     ("GET", "/api/admin/equipos", None, TODOS),
     ("GET", "/api/admin/equipos.xlsx", None, TODOS),
     ("GET", f"/api/admin/equipos/{ID}", None, TODOS),
     # corregir_equipos: solo admin
     ("PATCH", f"/api/admin/equipos/{ID}/correo", {"correo": "cambio@uta.edu.ec"}, SOLO_ADMIN),
     ("POST", f"/api/admin/equipos/{ID}/reabrir", {"motivo": "Revisar comprobante otra vez"}, SOLO_ADMIN),
-    # revisar_pagos: admin y finanzas
+    # ver_comprobantes y revisar_pagos: admin y finanzas
     ("GET", f"/api/admin/comprobantes/{ID}/archivo", None, PAGOS),
     ("POST", f"/api/admin/comprobantes/{ID}/aprobar", None, PAGOS),
     ("POST", f"/api/admin/comprobantes/{ID}/rechazar", {"motivo": "Comprobante borroso"}, PAGOS),
     # avisos: admin y organizador
     ("GET", "/api/admin/avisos", None, OPERACION),
+    ("GET", "/api/admin/avisos/alcance", None, OPERACION),
+    ("DELETE", f"/api/admin/avisos/{ID}", None, OPERACION),
     ("POST", "/api/admin/avisos", {"titulo": "Aviso de prueba", "cuerpo": "Texto del aviso"}, OPERACION),
     (
         "PATCH",
@@ -54,26 +58,33 @@ MATRIZ: list[tuple[str, str, dict | None, set[str]]] = [
         {"titulo": "Aviso editado", "cuerpo": "Texto editado del aviso"},
         OPERACION,
     ),
-    # reto: admin y organizador
+    # reto y liberar_reto: admin y organizador
     ("GET", "/api/admin/reto", None, OPERACION),
     ("PUT", "/api/admin/reto", {"titulo": "Reto de prueba", "cuerpo": "Descripción del reto"}, OPERACION),
     ("POST", "/api/admin/reto/liberar", None, OPERACION),
+    ("POST", "/api/admin/reto/archivos", ARCHIVO, OPERACION),
+    ("GET", f"/api/admin/reto/archivos/{ID}", None, OPERACION),
+    ("DELETE", f"/api/admin/reto/archivos/{ID}", None, OPERACION),
     # entregas: admin y organizador
     ("GET", "/api/admin/entregas", None, OPERACION),
+    ("GET", "/api/admin/entregas/resumen", None, OPERACION),
+    ("POST", "/api/admin/entregas/recordar", None, OPERACION),
     ("PATCH", f"/api/admin/entregas/{ID}", {"notas": "Revisado", "revisada": True}, OPERACION),
     ("GET", f"/api/admin/entregas/{ID}/presentacion", None, OPERACION),
-    # evento, parametros, contenido, cuentas y roles: solo admin
+    # evento, seguridad, contenido, cuentas, roles y auditoria: solo admin
     ("GET", "/api/admin/evento", None, SOLO_ADMIN),
     ("PATCH", "/api/admin/evento", FECHAS, SOLO_ADMIN),
     ("GET", "/api/admin/cuentas", None, SOLO_ADMIN),
     (
         "POST",
         "/api/admin/cuentas",
-        {"correo": "nueva_cuenta@uta.edu.ec", "nombre": "Cuenta Nueva", "rol": "finanzas", "clave": CLAVE},
+        {"correo": "nueva_cuenta@uta.edu.ec", "nombre": "Cuenta Nueva", "rol": "finanzas"},
         SOLO_ADMIN,
     ),
     ("PATCH", f"/api/admin/cuentas/{ID}", {"activo": True}, SOLO_ADMIN),
+    ("POST", f"/api/admin/cuentas/{ID}/restablecer", None, SOLO_ADMIN),
     ("GET", "/api/admin/roles", None, SOLO_ADMIN),
+    ("POST", "/api/admin/roles", {"nombre": "Rol prueba", "permisos": ["ver_equipos"]}, SOLO_ADMIN),
     (
         "PUT",
         f"/api/admin/roles/{ROL_PRUEBA}",
@@ -84,12 +95,15 @@ MATRIZ: list[tuple[str, str, dict | None, set[str]]] = [
     ("GET", "/api/admin/contenido", None, SOLO_ADMIN),
     (
         "PUT",
-        f"/api/admin/contenido/{CLAVE_CONTENIDO}",
-        {"valor": "Borrador", "confirmado": False},
+        "/api/admin/contenido",
+        {"textos": [{"clave": CLAVE_CONTENIDO, "valor": "Borrador", "confirmado": False}]},
         SOLO_ADMIN,
     ),
+    ("GET", f"/api/admin/contenido/{CLAVE_CONTENIDO}/historial", None, SOLO_ADMIN),
+    ("POST", "/api/admin/imagenes", ARCHIVO, SOLO_ADMIN),
     ("GET", "/api/admin/parametros", None, SOLO_ADMIN),
-    ("PUT", f"/api/admin/parametros/{CLAVE_PARAMETRO}", {"valor": 10}, SOLO_ADMIN),
+    ("PUT", "/api/admin/parametros", {"valores": {"codigo_minutos": 10}}, SOLO_ADMIN),
+    ("GET", "/api/admin/auditoria", None, SOLO_ADMIN),
 ]
 
 METODOS_HTTP = {"GET", "POST", "PUT", "PATCH", "DELETE"}
@@ -99,9 +113,10 @@ RUTAS_LIDER: list[tuple[str, str, dict]] = [
     ("POST", "/api/equipo", {"json": equipo()}),
     ("PATCH", "/api/equipo", {"json": {k: v for k, v in equipo().items() if k != "acepta"}}),
     ("DELETE", "/api/equipo", {}),
-    ("POST", "/api/equipo/comprobante", {"files": {"archivo": ("pago.png", PNG)}}),
+    ("POST", "/api/equipo/comprobante", {"data": PAGO, "files": {"archivo": ("pago.png", PNG)}}),
     ("GET", "/api/avisos", {}),
     ("GET", "/api/reto", {}),
+    ("GET", f"/api/reto/archivos/{ID}", {}),
     ("GET", "/api/equipo/entregas", {}),
     (
         "POST",
@@ -127,9 +142,9 @@ def _como_plantilla(ruta: str) -> str:
         "cuentas": "{cuenta_id}",
         "roles": "{rol_id}",
         "contenido": "{clave}",
-        "parametros": "{clave}",
+        "archivos": "{archivo_id}",
     }
-    valores = {ID, ROL_PRUEBA, CLAVE_CONTENIDO, CLAVE_PARAMETRO}
+    valores = {ID, ROL_PRUEBA, CLAVE_CONTENIDO}
     return "/".join(
         plantillas[partes[i - 1]] if i > 0 and parte in valores and partes[i - 1] in plantillas else parte
         for i, parte in enumerate(partes)
@@ -139,6 +154,8 @@ def _como_plantilla(ruta: str) -> str:
 def _pedir(cliente, metodo: str, ruta: str, cuerpo: dict | None):
     if cuerpo is None:
         return cliente.request(metodo, ruta)
+    if cuerpo is ARCHIVO:
+        return cliente.request(metodo, ruta, files=cuerpo)
     return cliente.request(metodo, ruta, json=cuerpo)
 
 
@@ -220,6 +237,7 @@ def test_permisos_de_rutas_admin(sistema, visitante):
         elif estado != 403 or codigo != "sin_permiso":
             fallos.append(f"{visitante} {metodo} {ruta}: esperaba 403 sin_permiso, llegó {estado} ({codigo})")
 
+    sistema.sql("delete from roles where nombre = 'Rol prueba'")
     assert not fallos, "\n".join(fallos)
 
 
@@ -322,9 +340,9 @@ def test_validar_equipo_limites():
             validar_equipo(_datos_equipo(nombre=mal_nombre), evento)
         assert error.value.campo == "nombre"
 
-    # Límites de universidad (2 a 120)
+    # Límites de universidad (3 letras a 120 caracteres)
     assert validar_equipo(_datos_equipo(universidad="U" * 120), evento).universidad == "U" * 120
-    for mal_u in ("U", "U" * 121):
+    for mal_u in ("UT", "U" * 121):
         with pytest.raises(DatoInvalido) as error:
             validar_equipo(_datos_equipo(universidad=mal_u), evento)
         assert error.value.campo == "universidad"
@@ -338,12 +356,13 @@ def test_validar_equipo_limites():
         assert error.value.campo == "semestre"
 
     # Límites de integrantes (min_integrantes=2, max_integrantes=4 -> entre 1 y 3 acompañantes)
-    assert len(validar_equipo(_datos_equipo(integrantes=["Beto Ruiz"] * 3), evento).integrantes) == 3
+    otros = ["Beto Ruiz", "Carla Paz", "Dino Vaca", "Elsa Ríos"]
+    assert len(validar_equipo(_datos_equipo(integrantes=otros[:3]), evento).integrantes) == 3
     with pytest.raises(DatoInvalido) as error:
         validar_equipo(_datos_equipo(integrantes=[]), evento)
     assert error.value.campo == "integrantes"
     with pytest.raises(DatoInvalido) as error:
-        validar_equipo(_datos_equipo(integrantes=["Beto Ruiz"] * 4), evento)
+        validar_equipo(_datos_equipo(integrantes=otros), evento)
     assert error.value.campo == "integrantes"
 
     # Integrante con nombre incompleto señala su posición

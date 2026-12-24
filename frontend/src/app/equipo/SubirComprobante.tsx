@@ -2,45 +2,55 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ElegirArchivo } from "@/components/ElegirArchivo";
-import { Boton } from "@/components/ui";
+import { CamposPago, formularioDePago, Progreso } from "@/components/CamposPago";
+import { Boton, Mensaje } from "@/components/ui";
 import { subir } from "@/lib/api/navegador";
-import { validarArchivo } from "@/lib/validar";
+import { enfocar, useErrores } from "@/lib/errores";
+import { hoyEnEcuador } from "@/lib/formato";
+import { type DatosPago, validarPago } from "@/lib/validar";
 
 export function SubirComprobante() {
   const router = useRouter();
+  const [pago, setPago] = useState<DatosPago>({ numero: "", fecha_pago: "" });
   const [archivo, setArchivo] = useState<File | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [avance, setAvance] = useState<number | null>(null);
+  const [fallo, setFallo] = useState<string | null>(null);
+  const { errores, tocar, limpiar, delServidor, comprobar } = useErrores(validarPago(pago, archivo, hoyEnEcuador()));
 
-  async function enviar() {
-    if (!archivo) return setError("Sube el comprobante de pago.");
-    const formulario = new FormData();
-    formulario.append("archivo", archivo);
+  async function enviar(evento: React.FormEvent) {
+    evento.preventDefault();
+    if (!comprobar() || !archivo || avance !== null) return;
+    setFallo(null);
     setAvance(0);
-    const fallo = await subir("/api/equipo/comprobante", formulario, setAvance);
+    const error = await subir("/api/equipo/comprobante", formularioDePago(pago, archivo), setAvance);
     setAvance(null);
-    setError(fallo?.mensaje ?? null);
-    if (!fallo) router.refresh();
+    delServidor(error);
+    if (error?.campo) enfocar(error.campo);
+    else setFallo(error?.mensaje ?? null);
+    if (!error) router.refresh();
   }
 
   return (
-    <div className="space-y-4">
-      <ElegirArchivo
-        id="archivo"
-        etiqueta="Comprobante de pago"
-        ayuda="JPG, PNG o PDF de hasta 5 MB. Si aparece un número de cuenta que no hace falta, puedes taparlo."
-        acepta="image/jpeg,image/png,application/pdf"
+    <form onSubmit={enviar} noValidate className="space-y-5">
+      <CamposPago
+        pago={pago}
         archivo={archivo}
-        error={error}
+        errores={errores}
+        cambiar={(cambios) => {
+          setPago({ ...pago, ...cambios });
+          Object.keys(cambios).forEach((campo) => limpiar(campo));
+        }}
         elegir={(nuevo) => {
           setArchivo(nuevo);
-          setError(nuevo && validarArchivo(nuevo, 5));
+          limpiar("archivo");
         }}
+        tocar={tocar}
       />
-      <Boton disabled={avance !== null || Boolean(archivo && error)} onClick={enviar}>
-        {avance === null ? "Enviar comprobante" : `Subiendo: ${avance} %`}
+      {fallo && <Mensaje error>{fallo}</Mensaje>}
+      {avance !== null && <Progreso avance={avance} />}
+      <Boton type="submit" disabled={avance !== null}>
+        {avance === null ? "Enviar comprobante" : "Enviando…"}
       </Boton>
-    </div>
+    </form>
   );
 }

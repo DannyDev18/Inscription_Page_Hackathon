@@ -170,7 +170,7 @@ export function Hero({ nombre, partes, aMano, antetitulo, lema, children }: Prop
             <span className={c.barrido} aria-hidden="true" />
           </div>
         </div>
-        <p data-sigue className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-noche/70 px-4 py-1 text-sm max-md:hidden">
+        <p data-sigue className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-noche/70 px-4 py-1 text-sm max-md:hidden [@media(max-height:760px)]:hidden">
           Sigue bajando{" "}
           <span aria-hidden="true" className={`${c.baja} inline-block`}>
             ↓

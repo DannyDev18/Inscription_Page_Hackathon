@@ -39,6 +39,30 @@ export const dinero = (centavos: number) =>
 export const peso = (bytes: number) =>
   bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 
+/** "2027-01-19" como "19 de enero de 2027": es una fecha sin hora, así que no cambia de día por la zona. */
+export const soloFecha = (fecha: string) => dia(`${fecha}T12:00:00-05:00`);
+
+export const hoyEnEcuador = () => new Date(Date.now() - 5 * 3600_000).toISOString().slice(0, 10);
+
+/** El celular se guarda como 0991234567 y siempre se muestra igual. */
+export const celular = (numero: string) => numero.replace(/^(\d{3})(\d{3})(\d{4})$/, "$1 $2 $3");
+
+/** "1.er semestre", "2.º semestre"… */
+export const nombreSemestre = (n: number) => `${n}.${n === 1 || n === 3 ? "er" : "º"} semestre`;
+
+/** "2 días", "5 h 10 min" o "3 min". */
+export function duracion(milisegundos: number) {
+  const minutos = Math.max(0, Math.floor(milisegundos / 60_000));
+  const [d, h, m] = [Math.floor(minutos / 1440), Math.floor((minutos % 1440) / 60), minutos % 60];
+  if (d > 0) return `${d} ${d === 1 ? "día" : "días"}${h ? ` y ${h} h` : ""}`;
+  return h > 0 ? `${h} h ${m} min` : `${m} min`;
+}
+
+export const cuantos = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
+
+/** Las fotos subidas desde el panel guardan su dirección; las anteriores, el nombre del archivo en /fotos. */
+export const rutaFoto = (valor: string) => (valor.startsWith("/") ? valor : `/fotos/${valor}`);
+
 /** Fecha ISO ↔ valor de <input type="datetime-local">, siempre en hora de Ecuador (UTC-5, sin horario de verano). */
 export const aCampoFecha = (iso: string) => new Date(Date.parse(iso) - 5 * 3600_000).toISOString().slice(0, 16);
 export const deCampoFecha = (valor: string) => `${valor}:00-05:00`;
@@ -52,8 +76,8 @@ export const pares = (texto?: string) =>
   });
 
 export const ESTADOS = {
-  pendiente: "Pendiente",
-  en_revision: "En revisión",
+  pendiente: "Falta comprobante",
+  en_revision: "Pago por revisar",
   confirmada: "Confirmada",
   rechazada: "Rechazada",
 } as const;

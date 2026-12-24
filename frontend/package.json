@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",
+    "@internationalized/date": "^3.12.4",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "@react-three/postprocessing": "^3.2.2",
@@ -23,6 +24,7 @@
     "openapi-fetch": "^0.17.0",
     "postprocessing": "^6.39.6",
     "react": "19.3.1",
+    "react-aria-components": "^1.23.0",
     "react-dom": "19.3.1",
     "server-only": "^0.0.1",
     "three": "^0.187.0"

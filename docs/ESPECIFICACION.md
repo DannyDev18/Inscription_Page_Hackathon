@@ -61,25 +61,25 @@ Es la única persona del equipo que tiene acceso.
 | Ver equipos y estado | Sí | Sí | Sí |
 | Ver correo y celular del líder | Sí | Sí | Sí |
 | Ver comprobantes; aprobar o rechazar inscripciones | Sí | Sí | No |
-| Descargar lista en Excel | Sí | Sí | Sí |
+| Descargar lista en Excel (permiso aparte) | Sí | Sí | Sí |
 | Publicar avisos | Sí | No | Sí |
 | Cargar y liberar el reto | Sí | No | Sí |
 | Revisar entregas | Sí | No | Sí |
-| Cambiar fechas, costo y cuentas de acceso | Sí | No | No |
+| Cambiar fechas, costo, textos, límites, cuentas y roles; ver la auditoría | Sí | No | No |
 
 ### Mejoras incluidas
-1. **Aviso de comprobante repetido:** si el mismo archivo ya lo subió otro equipo, Finanzas ve una alerta.
+1. **Aviso de comprobante repetido:** si otro equipo ya subió el mismo archivo o declaró el mismo número, Finanzas ve una alerta.
 2. **Motivo obligatorio al rechazar**, con motivos rápidos: monto incorrecto, imagen ilegible, comprobante repetido, otro.
 3. **La portada cambia según la fecha:** inscribirse, consultar estado, ver reto, entregar, ver resultados.
 4. **Bitácora:** queda registrado quién aprobó, rechazó, liberó o descargó, y cuándo.
 5. **Entregas con versiones:** se puede reenviar hasta la hora límite y vale la última.
 6. **Correos con reintento:** si falla un envío, la inscripción no se pierde.
 7. **Recordatorio** antes del cierre a equipos pendientes o rechazados.
-8. **Borrador** guardado en el navegador mientras se llena el formulario.
+8. **Borrador** guardado en el navegador mientras se llena el formulario. Caduca a las 24 horas y se puede borrar.
 9. **Placa del equipo:** su nombre escrito en teclas, con la inicial de cada palabra encendida.
 
 ### Fuera de esta versión
-Pagos con tarjeta, calificación en línea del jurado, certificados automáticos, chat y app móvil.
+Pagos con tarjeta, calificación en línea del jurado (la pantalla Entregas dice que se califica aparte), certificados automáticos, chat y app móvil.
 
 ---
 
@@ -233,15 +233,16 @@ Solo el líder inscribe. Formulario de una página con pasos, usable desde el ce
 
 | # | Campo | Regla | Mensaje de error |
 |---|---|---|---|
-| 1 | Nombre del equipo | 2 a 40 caracteres, no se repite | Ya hay un equipo con ese nombre. Prueba otro. |
-| 2 | Universidad | 2 a 120 caracteres, con sugerencias | Escribe tu universidad. |
+| 1 | Nombre del equipo | 2 a 40 caracteres: letras, números, espacios y `. - _ &`, con al menos una letra; no se repite | Ya hay un equipo con ese nombre. Prueba otro. |
+| 2 | Universidad | Se elige de la lista, buscando por nombre o siglas; "Otra universidad" permite escribirla, de 3 a 120 caracteres | Elige tu universidad de la lista. |
 | 3 | Semestre | Lista: 1 a 10 | Elige el semestre. |
-| 4 | Líder: nombres y apellidos completos | Mínimo dos palabras, hasta 120 caracteres | Escribe nombres y apellidos completos. |
-| 5 | Líder: correo | Correo válido, un equipo por correo | Escribe un correo completo, como nombre@uta.edu.ec. |
-| 6 | Líder: número de celular | `09` más 8 dígitos, o `+593 9` más 8 dígitos | Escribe un celular de 10 dígitos. |
-| 7 | Integrantes 2 a 5: nombres y apellidos completos | Igual que el líder; opcionales hasta definir el mínimo | Escribe nombres y apellidos completos. |
-| 8 | Comprobante de pago | JPG, PNG o PDF, máximo 5 MB | El archivo pesa más de 5 MB. Sube uno más liviano. |
-| 9 | Acepto las reglas y el uso de los datos | Obligatoria, sin marcar por defecto | Debes aceptar para inscribir al equipo. |
+| 4 | Líder: nombres y apellidos completos | Dos palabras o más de dos letras cada una, sin números, hasta 120 caracteres | Escribe al menos un nombre y un apellido, sin números. |
+| 5 | Líder: correo | Correo válido, un equipo por correo. Sugiere la corrección de dominios mal escritos | Revisa el correo: debe ser como nombre@uta.edu.ec. |
+| 6 | Líder: número de celular | `09` más 8 dígitos, o `+593 9` más 8 dígitos | Escribe un celular que empiece con 09 y tenga 10 dígitos. |
+| 7 | Integrantes 2 a 5: nombres y apellidos completos | Igual que el líder y sin repetir personas; opcionales hasta definir el mínimo | Esta persona ya está en el equipo. |
+| 8 | Número de comprobante y fecha del pago | Obligatorios; la fecha no puede ser futura | Escribe el número que aparece en el comprobante. |
+| 9 | Comprobante de pago | JPG, PNG o PDF, máximo 5 MB | El archivo pesa más de 5 MB. Sube uno más liviano. |
+| 10 | Acepto las reglas y el uso de los datos | Obligatoria, sin marcar por defecto | Debes aceptar para inscribir al equipo. |
 
 **Semestre:** es un solo dato por equipo. Si los integrantes son de semestres distintos, se pone el del líder y la ayuda del campo lo dice.
 
@@ -254,9 +255,9 @@ Solo el líder inscribe. Formulario de una página con pasos, usable desde el ce
 - Una fila agregada no puede quedar vacía: se llena o se quita.
 
 **Comprobante**
-- Antes de este paso se muestran el costo, la cuenta y las formas de pago.
+- Antes de este paso se muestran el costo y los datos para pagar, cada uno con su botón "Copiar".
 - Vista previa: miniatura para imágenes; nombre, tamaño y botón para abrir en PDF. Se puede cambiar o quitar.
-- El navegador comprueba tipo y tamaño. El servidor los vuelve a comprobar leyendo los primeros bytes del archivo, no la extensión.
+- El navegador comprueba tipo y tamaño. El servidor los vuelve a comprobar con el contenido, no con la extensión: abre las imágenes, les quita los metadatos y las guarda de nuevo.
 - El comprobante no se guarda en el borrador del navegador. Si se recarga la página, se pide de nuevo.
 
 **Resumen:** antes de enviar se muestran todos los datos, el comprobante y un botón "Corregir" por bloque.
@@ -304,7 +305,9 @@ Pendiente --sube comprobante--> En revisión --Finanzas aprueba--> Confirmada
 - El reto se guarda antes como borrador que solo ven Admin y Organizador.
 - Se muestra cuando se cumplen **las tres** condiciones: un organizador lo liberó, ya empezó el evento y el equipo está Confirmado.
 - Antes de eso el servidor no envía ni título ni contenido. No basta con ocultarlo con CSS, y ninguna URL de sus archivos debe funcionar.
-- Liberar pide confirmación y queda en la bitácora.
+- Se publica a mano o solo, a la hora de inicio. Publicarlo a mano pide confirmación. Todo queda en la bitácora.
+- Puede llevar hasta 10 enlaces y 10 archivos de 10 MB, que cumplen las mismas tres condiciones.
+- Desde el panel se ve quién falta por entregar y se le puede enviar un recordatorio.
 
 | Entrega | Regla |
 |---|---|
@@ -498,6 +501,7 @@ create table bitacora (
 - `correos.clave` evita duplicados, por ejemplo `confirmada:<comprobante_id>`.
 - La bitácora guarda identificadores, no nombres, correos ni celulares.
 - El celular se normaliza a `09XXXXXXXX` antes de guardar.
+- La migración `0005` agrega permisos separados, el rol protegido, `enlaces_clave`, el número y la fecha del pago, los avisos programados, los archivos del reto, `imagenes` y `contenido_historial`. El detalle está en el archivo de la migración.
 
 ---
 
@@ -512,12 +516,14 @@ FastAPI publica la documentación en `/api/docs` solo en desarrollo.
 | `POST /api/sesion/codigo` | Público, con límite | Envía el código al correo |
 | `POST /api/sesion/lider` | Público, con límite | Cambia el código por una sesión |
 | `POST /api/sesion/admin` | Público, con límite | Ingreso con correo y contraseña |
-| `GET` y `DELETE /api/sesion` | Con sesión | Quién soy; salir |
+| `GET`, `PATCH` y `DELETE /api/sesion` | Con sesión | Quién soy; cambiar mi nombre; salir |
+| `POST /api/sesion/recuperar` | Público, con límite | Envía un enlace para crear otra contraseña; responde igual exista o no la cuenta |
+| `POST /api/sesion/enlace` y `/clave-nueva` | Público, con límite | Comprueba el enlace de un solo uso; crea la contraseña y abre la sesión |
 | `POST /api/equipo` | Líder | Inscribe al equipo |
 | `GET`, `PATCH` y `DELETE /api/equipo` | Líder | Ver, corregir o retirar |
 | `POST /api/equipo/comprobante` | Líder | Sube o reemplaza el comprobante |
 | `GET /api/avisos` | Líder | Avisos publicados |
-| `GET /api/reto` | Líder confirmado | Reto liberado |
+| `GET /api/reto` y `/api/reto/archivos/{id}` | Líder confirmado | Reto publicado y sus archivos |
 | `GET` y `POST /api/equipo/entregas` | Líder confirmado | Ver y enviar entregas |
 | `GET /api/admin/equipos` | Organizadores | Lista, filtros y totales |
 | `GET /api/admin/equipos/{id}` | Organizadores | Detalle e historial |
@@ -525,18 +531,21 @@ FastAPI publica la documentación en `/api/docs` solo en desarrollo.
 | `POST /api/admin/comprobantes/{id}/aprobar` | Admin, Finanzas | Confirma la inscripción |
 | `POST /api/admin/comprobantes/{id}/rechazar` | Admin, Finanzas | Rechaza con motivo |
 | `GET /api/admin/equipos.xlsx` | Organizadores | Descarga el Excel |
-| `GET`, `POST` y `PATCH /api/admin/avisos` | Admin, Organizador | Gestiona avisos |
-| `GET` y `PUT /api/admin/reto` | Admin, Organizador | Prepara el reto |
+| `GET`, `POST`, `PATCH` y `DELETE /api/admin/avisos` | Admin, Organizador | Gestiona avisos; `/alcance` dice a cuántos equipos llegan |
+| `GET /api/admin/resumen` | Con sesión de organizador | Contadores y tareas según sus permisos |
+| `GET /api/admin/auditoria` | Admin | Movimientos, con búsqueda y páginas |
+| `GET` y `PUT /api/admin/reto`; `POST`, `GET` y `DELETE /api/admin/reto/archivos` | Admin, Organizador | Prepara el reto y sus archivos |
 | `POST /api/admin/reto/liberar` | Admin, Organizador | Libera el reto |
-| `GET` y `PATCH /api/admin/entregas` | Admin, Organizador | Revisa entregas |
+| `GET` y `PATCH /api/admin/entregas` | Admin, Organizador | Revisa entregas; `/resumen` dice quién falta y `/recordar` les escribe |
 | `GET /api/admin/entregas/{id}/presentacion` | Admin, Organizador | Abre el PDF |
 | `GET` y `PATCH /api/admin/evento` | Admin | Fechas, costo y límites |
-| `GET`, `POST` y `PATCH /api/admin/cuentas` | Admin | Crea y desactiva organizadores |
+| `GET`, `POST` y `PATCH /api/admin/cuentas` | Admin | Invita, edita y desactiva organizadores; `/{id}/restablecer` envía otro enlace |
 | `POST /api/sesion/clave` | Organizadores | Cambia la propia contraseña |
 | `PATCH /api/admin/equipos/{id}/correo` | Admin | Cambia el correo del líder y cierra sus sesiones |
 | `POST /api/admin/equipos/{id}/reabrir` | Admin | Devuelve una Confirmada a En revisión, con motivo |
-| `GET`, `PUT` y `DELETE /api/admin/roles` | Admin | Roles y sus permisos |
-| `GET` y `PUT /api/admin/contenido` | Admin | Textos públicos |
+| `GET`, `POST`, `PUT` y `DELETE /api/admin/roles` | Admin | Roles y sus permisos |
+| `GET` y `PUT /api/admin/contenido` | Admin | Textos por grupo, todo o nada; `/{clave}/historial` da las versiones anteriores |
+| `POST /api/admin/imagenes` y `GET /api/imagenes/{id}` | Admin; público | Sube una foto; la muestra en la página |
 | `GET` y `PUT /api/admin/parametros` | Admin | Límites y plazos |
 | `GET /api/salud` | Público | Estado de API, base y volumen |
 
@@ -575,11 +584,13 @@ Pago, inscripción, correo y bitácora se guardan juntos o no se guarda nada.
 | `verComprobante` | Finanzas, Admin | El backend lee el archivo tras comprobar el rol, con `Cache-Control: private, no-store`; queda en la bitácora |
 | `exportarEquipos` | Organizadores | Excel; queda en la bitácora |
 | `publicarAviso` | Admin, Organizador | Correo opcional a los equipos |
-| `liberarReto` | Admin, Organizador | No antes del inicio del evento |
+| `liberarReto` | Admin, Organizador | No antes del inicio del evento. Programarlo exige el mismo permiso |
+| `guardarContenido` | Admin | Un texto público que todavía dice "ejemplo" no se puede confirmar |
+| `borrarRol` | Admin | El rol protegido no se borra; si tiene cuentas, hay que decir a qué rol pasan |
 | `verReto` | Líder | Las tres condiciones de la sección 6 |
 | `entregarProyecto` | Líder | Confirmado, reto liberado y dentro de la hora límite |
 
-**Tareas en segundo plano:** el servicio `hatary-tareas` ejecuta `python -m app.tareas`. Cada minuto revisa la cola de correos, los recordatorios, los códigos y sesiones vencidos y los archivos temporales de más de 24 horas. Toma los correos con `for update skip locked`, para no enviarlos dos veces.
+**Tareas en segundo plano:** el servicio `hatary-tareas` ejecuta `python -m app.tareas`. Cada minuto revisa la cola de correos, los recordatorios, los avisos programados, el reto automático, los códigos y sesiones vencidos y los archivos temporales de más de 24 horas. Toma los correos con `for update skip locked`, para no enviarlos dos veces.
 
 Los cambios de estado usan `update ... where estado = 'en_revision'` y comprueban que se modificó una fila.
 
@@ -592,6 +603,9 @@ Los cambios de estado usan `update ... where estado = 'en_revision'` y comprueba
 | Rechazada | Motivo, plazo y enlace para subir otro comprobante |
 | Recordatorio | 48 horas antes del cierre, si está Pendiente o Rechazada |
 | Reto liberado | Enlace al panel, nunca el contenido del reto |
+| Recordatorio de entrega | Hora límite y enlace, a quien no ha entregado |
+
+A los organizadores se les envían la invitación, el enlace para otra contraseña y el código de ingreso.
 
 ---
 
@@ -599,11 +613,14 @@ Los cambios de estado usan `update ... where estado = 'en_revision'` y comprueba
 
 - **Cómo se llega:** ninguna página lo enlaza y `/admin` responde 404 hasta que el navegador pasa por la dirección secreta `/<RUTA_PANEL>`, que abre el ingreso y lo recuerda 30 días. Solo oculta el panel: la protección sigue siendo el ingreso y los permisos.
 - **Dónde:** `/admin`. Desde aquí el Admin aprueba inscripciones, publica avisos, libera el reto, revisa entregas, cambia fechas y costo, y gestiona cuentas. Cada acción la ejecuta y autoriza el backend.
-- **Acceso:** el correo es el usuario, con contraseña de 12 caracteres o más. Las cuentas las crea un Admin; no hay registro público. Máximo 5 intentos fallidos en 15 minutos. El segundo factor es un código por correo que se activa por rol en `/admin/cuentas`: actívalo para Admin y Finanzas cuando el envío de correos esté probado.
+- **Acceso:** el correo es el usuario, con contraseña de 12 caracteres o más. Las cuentas las crea un Admin; no hay registro público. La persona invitada elige su contraseña desde un enlace de un solo uso, así que nadie más la conoce. Mientras el servidor no haya enviado ningún correo, el panel muestra el enlace para entregarlo a mano. Máximo 5 intentos fallidos en 15 minutos. El segundo factor es un código por correo que se activa por rol en `/admin/roles`: actívalo para Admin y Finanzas cuando el envío de correos esté probado.
 - **Dos accesos separados:** el código por correo de los líderes se rechaza si el correo es de un organizador. Si no, se podría entrar al panel sin contraseña.
 - **Primera cuenta:** al arrancar, si no hay organizadores, el backend crea un Admin con `ADMIN_CORREO` y `ADMIN_CLAVE_INICIAL`. Debe cambiar la contraseña al entrar; después se borran ambas variables.
-- **Sesión:** cookie `HttpOnly`, `Secure` y `SameSite=Lax`, de 8 horas para organizadores y 7 días para líderes. Al desactivar una cuenta se cierran sus sesiones.
+- **Sesión:** cookie `HttpOnly`, `Secure` y `SameSite=Lax`, de 8 horas para organizadores y 7 días para líderes. La de organizadores se cierra también por inactividad. Al desactivar una cuenta se cierran sus sesiones.
 - **Nadie comparte cuentas:** si no, la bitácora no sirve.
+- **Menú:** Resumen; Participantes (Equipos, Pagos por revisar); Evento (Avisos, Reto, Entregas); Sitio web (Contenido, Universidades); Configuración (Fechas y costo, Seguridad, Cuentas, Roles, Auditoría). Cada quien ve lo que su rol permite.
+- **Cada pantalla:** título, un botón principal, filtros, lista y páginas. Crear y editar se abre en un panel lateral, y se avisa antes de perder cambios.
+- **Contenido:** pestañas por grupo con un solo "Guardar cambios", filas para las listas, fotos que se suben desde ahí, vista previa e historial.
 - **Equipos:** cuántos hay por estado, buscador por nombre, código, líder o universidad, y filtro por estado. Los que llevan más tiempo En revisión aparecen primero.
 - **Detalle:** datos del equipo, comprobante con zoom o visor de PDF, historial y botones "Aprobar pago" y "Rechazar pago". Alerta si el comprobante está repetido. Al resolver uno, pasa al siguiente.
 - **Excel (`.xlsx`):** una fila por equipo con código, nombre, universidad, semestre, líder, correo, celular, integrantes 2 a 5, número de personas, estado y fecha. Celular como texto para no perder el cero, encabezado fijo y filtros. Ninguna celda se interpreta como fórmula.
@@ -616,7 +633,7 @@ La [Ley Orgánica de Protección de Datos Personales](https://usgn.espe.edu.ec/w
 
 La página `/uso-de-datos` debe decir:
 1. Quién es el responsable y cómo contactarlo.
-2. Qué se recoge: datos del líder, nombres de integrantes, universidad, semestre y comprobante.
+2. Qué se recoge: datos del líder, nombres de integrantes, universidad, semestre, y el comprobante, el número y la fecha del pago.
 3. Para qué: inscripción, verificación del pago, comunicación e ingreso.
 4. Base legal y cuánto tiempo se guardan.
 5. Quién los ve y qué servicios intervienen: el servidor donde se alojan, Cloudflare, por donde pasa el tráfico, y el proveedor de correo.
@@ -647,7 +664,8 @@ La página `/uso-de-datos` debe decir:
 - [ ] Las peticiones que cambian datos exigen un `Origin` igual a `SITE_URL`. Si `SITE_URL` es local, `localhost` y `127.0.0.1` cuentan como el mismo sitio.
 - [ ] Límite de intentos por IP y correo en códigos, inscripción e ingreso. La IP real se toma de `CF-Connecting-IP`, válida porque todo entra por el túnel.
 - [ ] Los errores de ingreso no revelan si un correo existe.
-- [ ] Cabeceras CSP, HSTS, `nosniff` y `frame-ancestors 'none'`.
+- [ ] Cabeceras CSP, HSTS, `nosniff` y `frame-ancestors 'none'`. La CSP usa un nonce por visita (`frontend/src/proxy.ts`), así que ninguna página se genera al compilar.
+- [ ] Los enlaces para crear contraseña van firmados, sirven una vez, vencen y viajan después de `#`, para que no queden en registros.
 - [ ] Cloudflare no guarda en caché `/equipo`, `/admin` ni `/api`.
 - [ ] Ningún servicio usa `ports:` en el compose.
 - [ ] Sin datos personales en registros, analítica ni URLs.

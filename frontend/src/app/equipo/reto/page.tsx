@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Marco } from "@/components/Marco";
+import { Reto as VistaReto } from "@/components/Reto";
 import { claseBoton } from "@/components/ui";
 import { apiServidor, exigirLider } from "@/lib/api/servidor";
 import { fechaHora } from "@/lib/formato";
@@ -16,7 +17,7 @@ export default async function Reto() {
         <article className="space-y-6">
           <h1 className="text-3xl font-bold break-words">{reto.titulo}</h1>
           <p className="text-sm">Disponible desde el {fechaHora(reto.liberado_en)}</p>
-          <div className="break-words whitespace-pre-line">{reto.cuerpo}</div>
+          <VistaReto {...reto} descargas="/api/reto/archivos" />
           <Link href="/equipo/entrega" className={claseBoton()}>
             Entregar el proyecto
           </Link>

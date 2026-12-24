@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Codigo } from "@/components/Codigo";
 import { Boton, Campo } from "@/components/ui";
 import { api, enviar } from "@/lib/api/navegador";
-import { esCorreo } from "@/lib/validar";
+import { ERROR_CORREO, esCorreo } from "@/lib/validar";
 
 export function Ingreso() {
   const router = useRouter();
@@ -16,7 +16,7 @@ export function Ingreso() {
 
   async function pedir(evento: React.FormEvent) {
     evento.preventDefault();
-    if (!esCorreo(correo)) return setError("Escribe un correo completo, como nombre@uta.edu.ec.");
+    if (!esCorreo(correo)) return setError(ERROR_CORREO);
     setOcupado(true);
     const fallo = await enviar(api.POST("/api/sesion/codigo", { body: { correo } }));
     setError(fallo?.mensaje ?? null);
@@ -51,7 +51,11 @@ export function Ingreso() {
             type="email"
             autoComplete="email"
             value={correo}
-            onChange={(e) => setCorreo(e.target.value)}
+            onChange={(e) => {
+              setCorreo(e.target.value);
+              setError(null);
+            }}
+            maxLength={254}
           />
         )}
       </Campo>

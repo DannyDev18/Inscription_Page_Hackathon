@@ -1,9 +1,11 @@
 """Fechas del evento. Todo se decide con la hora del servidor."""
 
 from dataclasses import asdict, dataclass
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from app.dominio.errores import ConflictoDeEstado, DatoInvalido
+
+ECUADOR = timezone(timedelta(hours=-5))  # sin horario de verano
 
 
 @dataclass(frozen=True)

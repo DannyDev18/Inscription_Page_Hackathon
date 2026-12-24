@@ -1,19 +1,34 @@
+import { Cabecera } from "@/components/panel";
 import { Mensaje } from "@/components/ui";
 import { apiServidor, exigirOrganizador } from "@/lib/api/servidor";
-import { PanelEntregas } from "./entregas";
+import { type FiltroEntregas, ListaEntregas } from "./ListaEntregas";
 
-export default async function PaginaEntregas() {
+const esFiltro = (valor: string | undefined): valor is FiltroEntregas =>
+  valor === "entrego" || valor === "falta" || valor === "fuera";
+
+export default async function PaginaEntregas({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | undefined>>;
+}) {
   await exigirOrganizador("entregas");
-  const { data } = await (await apiServidor()).GET("/api/admin/entregas");
+  const { ver } = await searchParams;
+  const filtro = esFiltro(ver) ? ver : undefined;
 
-  return (
-    <div className="space-y-8">
-      <h1 className="text-3xl font-bold">Entregas</h1>
-      {data ? (
-        <PanelEntregas entregas={data} />
-      ) : (
-        <Mensaje error>No pudimos cargar las entregas.</Mensaje>
-      )}
-    </div>
-  );
+  const api = await apiServidor();
+  const [entregas, resumen] = await Promise.all([
+    api.GET("/api/admin/entregas"),
+    api.GET("/api/admin/entregas/resumen"),
+  ]);
+
+  if (!entregas.data || !resumen.data) {
+    return (
+      <>
+        <Cabecera titulo="Entregas" />
+        <Mensaje error>No pudimos cargar las entregas. Intenta de nuevo en un momento.</Mensaje>
+      </>
+    );
+  }
+
+  return <ListaEntregas entregas={entregas.data} resumen={resumen.data} ver={filtro} />;
 }

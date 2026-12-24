@@ -11,6 +11,7 @@ from app.dominio.fases import Evento, exigir_inscripcion_abierta, plazo_comproba
 from app.dominio.puertos import Fila, Recursos
 
 ESTADOS = ("pendiente", "en_revision", "confirmada", "rechazada")
+POR_PAGINA = 25
 
 
 @dataclass(frozen=True)
@@ -24,7 +25,8 @@ class DatosEquipo:
 
 
 def juntar_espacios(texto: str) -> str:
-    return " ".join("".join(c if c.isprintable() else " " for c in texto).split())
+    visible = "".join(c if c.isprintable() else " " for c in unicodedata.normalize("NFC", texto))
+    return " ".join(visible.split())
 
 
 def normalizar_nombre(nombre: str) -> str:
@@ -36,29 +38,65 @@ def normalizar_celular(celular: str) -> str:
     limpio = re.sub(r"[\s().-]", "", celular)
     limpio = re.sub(r"^\+5939", "09", limpio)
     if not re.fullmatch(r"09[0-9]{8}", limpio):
-        raise DatoInvalido("Escribe un celular de 10 dígitos.", campo="lider_celular")
+        raise DatoInvalido("Escribe un celular que empiece con 09 y tenga 10 dígitos.", campo="lider_celular")
     return limpio
 
 
+def _solo(texto: str, signos: str) -> bool:
+    return all(c.isalnum() or c in signos for c in texto)
+
+
+def _letras(texto: str) -> int:
+    return sum(c.isalpha() for c in texto)
+
+
 def validar_persona(nombre: str, campo: str) -> str:
+    """Letras de cualquier alfabeto, con apóstrofo o guion por dentro, y dos palabras de dos letras o más."""
     limpio = juntar_espacios(nombre)
-    if len(limpio.split()) < 2 or len(limpio) > 120:
-        raise DatoInvalido("Escribe nombres y apellidos completos.", campo=campo)
+    palabras = limpio.split()
+    formadas = all(re.fullmatch(r"[^\W\d_]+(['’-][^\W\d_]+)*", palabra) for palabra in palabras)
+    if not formadas or sum(_letras(p) >= 2 for p in palabras) < 2:
+        raise DatoInvalido("Escribe al menos un nombre y un apellido, sin números.", campo=campo)
+    if len(limpio) > 120:
+        raise DatoInvalido("El nombre va hasta 120 caracteres.", campo=campo)
     return limpio
 
 
 def validar_nombre(nombre: str) -> str:
     limpio = juntar_espacios(nombre)
-    if not 2 <= len(limpio) <= 40 or not normalizar_nombre(limpio):
-        raise DatoInvalido("El nombre va de 2 a 40 caracteres.", campo="nombre")
+    if not 2 <= len(limpio) <= 40 or not _letras(limpio):
+        raise DatoInvalido("Usa de 2 a 40 caracteres, con al menos una letra.", campo="nombre")
+    if not _solo(limpio, " .-_&"):
+        raise DatoInvalido("Usa solo letras, números, espacios y los signos . - _ &", campo="nombre")
     return limpio
 
 
-def validar_equipo(datos: DatosEquipo, evento: Evento) -> DatosEquipo:
+def validar_universidad(escrita: str, catalogo: str = "") -> str:
+    """Por nombre o por siglas devuelve el nombre oficial; si no está en la lista, vale la que se escriba."""
+    limpia = juntar_espacios(escrita)
+    buscada = normalizar_nombre(limpia)
+    for linea in catalogo.splitlines():
+        oficial, _, siglas = (parte.strip() for parte in linea.partition("|"))
+        if buscada and buscada in (normalizar_nombre(oficial), normalizar_nombre(siglas)):
+            return oficial
+    if _letras(limpia) < 3 or len(limpia) > 120 or not _solo(limpia, " .,-'’&()"):
+        raise DatoInvalido("Elige tu universidad de la lista.", campo="universidad")
+    return limpia
+
+
+def validar_integrantes(lider: str, integrantes: list[str]) -> list[str]:
+    limpios = [validar_persona(n, f"integrantes.{i}") for i, n in enumerate(integrantes)]
+    vistos = {normalizar_nombre(lider)}
+    for i, nombre in enumerate(limpios):
+        if normalizar_nombre(nombre) in vistos:
+            raise DatoInvalido("Esta persona ya está en el equipo.", campo=f"integrantes.{i}")
+        vistos.add(normalizar_nombre(nombre))
+    return limpios
+
+
+def validar_equipo(datos: DatosEquipo, evento: Evento, catalogo: str = "") -> DatosEquipo:
     nombre = validar_nombre(datos.nombre)
-    universidad = juntar_espacios(datos.universidad)
-    if not 2 <= len(universidad) <= 120:
-        raise DatoInvalido("Escribe tu universidad.", campo="universidad")
+    universidad = validar_universidad(datos.universidad, catalogo)
     if not 1 <= datos.semestre <= 10:
         raise DatoInvalido("Elige el semestre.", campo="semestre")
     lider = validar_persona(datos.lider_nombre, "lider_nombre")
@@ -72,7 +110,7 @@ def validar_equipo(datos: DatosEquipo, evento: Evento) -> DatosEquipo:
         raise DatoInvalido(
             f"El equipo necesita al menos {evento.min_integrantes} personas.", campo="integrantes"
         )
-    integrantes = [validar_persona(n, f"integrantes.{i}") for i, n in enumerate(datos.integrantes)]
+    integrantes = validar_integrantes(lider, datos.integrantes)
     return DatosEquipo(nombre, universidad, datos.semestre, lider, celular, integrantes)
 
 
@@ -102,7 +140,8 @@ def inscribir_equipo(r: Recursos, quien: Sesion | None, datos: DatosEquipo, *, a
         evento = exigir_inscripcion_abierta(bd.evento(), r.ahora())
         if not acepta:
             raise DatoInvalido("Debes aceptar para inscribir al equipo.", campo="acepta")
-        limpio = validar_equipo(datos, evento)
+        textos = bd.textos()
+        limpio = validar_equipo(datos, evento, textos["universidades"])
         if bd.equipo_de(correo):
             raise ConflictoDeEstado(
                 "Ya inscribiste un equipo con este correo. Entra a tu panel.",
@@ -114,7 +153,7 @@ def inscribir_equipo(r: Recursos, quien: Sesion | None, datos: DatosEquipo, *, a
             raise _nombre_repetido()
         equipo_id = bd.crear_equipo(_codigo_libre(bd), norma, correo, limpio, r.ahora())
         bd.guardar_integrantes(equipo_id, limpio.integrantes)
-        bd.aceptar(equipo_id, "reglas_y_datos", bd.textos()["version_textos"], r.ahora())
+        bd.aceptar(equipo_id, "reglas_y_datos", textos["version_textos"], r.ahora())
         bd.anotar(None, "inscribir_equipo", "equipo", equipo_id, equipo_id=equipo_id)
     return ver_equipo(r, quien)
 
@@ -149,7 +188,7 @@ def corregir_equipo(r: Recursos, quien: Sesion | None, datos: DatosEquipo) -> Fi
             raise NoEncontrado("Todavía no has inscrito un equipo.", codigo="sin_equipo")
         if r.ahora() > evento.inscripcion_cierra:
             raise ConflictoDeEstado("El plazo para corregir datos ya cerró.", codigo="inscripcion_cerrada")
-        limpio = validar_equipo(datos, evento)
+        limpio = validar_equipo(datos, evento, bd.textos()["universidades"])
         norma = normalizar_nombre(limpio.nombre)
         if bd.nombre_ocupado(norma, equipo["id"]):
             raise _nombre_repetido()
@@ -170,12 +209,27 @@ def retirar_equipo(r: Recursos, quien: Sesion | None) -> None:
     r.archivos.borrar_equipo(equipo["id"])
 
 
-def listar_equipos(r: Recursos, quien: Sesion | None, buscar: str = "", estado: str | None = None) -> Fila:
+def listar_equipos(
+    r: Recursos,
+    quien: Sesion | None,
+    buscar: str = "",
+    estado: str | None = None,
+    orden: str = "prioridad",
+    pagina: int = 1,
+) -> Fila:
     exigir(quien, "ver_equipos")
     if estado is not None and estado not in ESTADOS:
         raise DatoInvalido("Ese estado no existe.", campo="estado")
     with r.bd as bd:
-        return {"totales": bd.totales(), "equipos": bd.listar_equipos(juntar_espacios(buscar), estado)}
+        filas = bd.listar_equipos(
+            juntar_espacios(buscar), estado, orden, POR_PAGINA, (pagina - 1) * POR_PAGINA
+        )
+        return {
+            "totales": bd.totales(),
+            "equipos": filas,
+            "encontrados": filas[0]["encontrados"] if filas else 0,
+            "por_pagina": POR_PAGINA,
+        }
 
 
 def detalle_equipo(r: Recursos, quien: Sesion | None, equipo_id: str) -> Fila:
@@ -186,17 +240,20 @@ def detalle_equipo(r: Recursos, quien: Sesion | None, equipo_id: str) -> Fila:
             raise NoEncontrado("Ese equipo no existe.")
         comprobantes = bd.comprobantes_de(equipo_id)
         for fila in comprobantes:
-            fila["repetido_en"] = bd.repetidos(fila["sha256"], equipo_id)
+            fila["repetido_en"] = bd.repetidos("sha256", fila["sha256"], equipo_id)
+            fila["numero_repetido_en"] = bd.repetidos("numero_norm", fila["numero_norm"], equipo_id)
         return equipo | {
             "integrantes": bd.integrantes(equipo_id),
             "comprobantes": comprobantes,
             "historial": bd.historial(equipo_id),
             "correos": bd.correos_de(equipo["lider_correo"]),
+            "aceptacion": bd.aceptacion(equipo_id),
+            "motivos_rechazo": bd.textos()["motivos_rechazo"].splitlines(),
         }
 
 
 def exportar_equipos(r: Recursos, quien: Sesion | None) -> bytes:
-    autor = exigir(quien, "ver_equipos")
+    autor = exigir(quien, "exportar_equipos")
     with r.bd as bd:
         filas = bd.listar_equipos("", None)
         todos = bd.integrantes_por_equipo()

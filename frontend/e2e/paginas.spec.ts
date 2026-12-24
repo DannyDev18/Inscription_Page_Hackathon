@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const RUTAS = ["/", "/inscripcion", "/ingresar", "/reglas", "/uso-de-datos", "/panel-de-pruebas", "/estado"];
+const RUTAS = ["/", "/inscripcion", "/ingresar", "/reglas", "/uso-de-datos", "/cuenta/clave", "/panel-de-pruebas", "/estado"];
 
 test("ninguna página se desborda ni lanza errores", async ({ page }) => {
   const problemas: string[] = [];

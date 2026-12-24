@@ -1,13 +1,13 @@
 """Texto de los correos y su envío desde la cola."""
 
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 
-from app.dominio.puertos import Cartero, Recursos
+from app.dominio.fases import ECUADOR
+from app.dominio.puertos import Cartero, Fila, Recursos
 
 registro = logging.getLogger(__name__)
 
-ECUADOR = timezone(timedelta(hours=-5))  # sin horario de verano
 DIAS = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
 MESES = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split()
 
@@ -28,11 +28,24 @@ def redactar(plantilla: str, datos: dict, textos: dict[str, str], sitio: str) ->
             f"Tu código es {d['codigo']}. Vale por {datos['minutos']} minutos.\n\n"
             "Si no lo pediste, ignora este correo."
         )
+    elif plantilla in ("invitacion", "restablecer"):
+        invita = plantilla == "invitacion"
+        evento = textos.get("nombre", "el evento")
+        asunto = f"Crea tu contraseña para {evento}" if invita else f"Cambia tu contraseña de {evento}"
+        motivo = (
+            "Tienes una cuenta en el panel de organización" if invita else "Pediste cambiar tu contraseña"
+        )
+        cuerpo = (
+            f"Hola, {d['nombre']}. {motivo}.\n\n"
+            f"Elige tu contraseña aquí:\n{sitio}/cuenta/clave#{d['enlace']}\n\n"
+            f"El enlace sirve una sola vez y vale por {datos['horas']} horas.\n"
+            "Si no lo esperabas, ignora este correo."
+        )
     elif plantilla == "recibida":
         asunto = f"Recibimos la inscripción de {d['nombre']}"
         cuerpo = (
             f"Tu equipo {d['nombre']} quedó registrado con el código {d['codigo']}.\n"
-            f"Estado: En revisión. Finanzas está revisando tu pago y te avisaremos por correo.\n\n"
+            f"Estado: Pago por revisar. Finanzas está revisando tu pago y te avisaremos por correo.\n\n"
             f"Sigue tu inscripción en {sitio}/equipo"
         )
     elif plantilla == "confirmada":
@@ -55,6 +68,12 @@ def redactar(plantilla: str, datos: dict, textos: dict[str, str], sitio: str) ->
         cuerpo = (
             f"Falta un comprobante de pago válido de {d['nombre']}. Las inscripciones cierran el "
             f"{fecha_larga(d.get('cierra'))}.\n\nSúbelo en {sitio}/equipo"
+        )
+    elif plantilla == "recordatorio_entrega":
+        asunto = f"Falta la entrega de {d['nombre']}"
+        cuerpo = (
+            f"Todavía no recibimos el proyecto de {d['nombre']}. La hora límite es el "
+            f"{fecha_larga(d.get('cierra'))}.\n\nEntrégalo en {sitio}/equipo/entrega"
         )
     elif plantilla == "reto":
         asunto = "El reto ya está disponible"
@@ -85,6 +104,12 @@ def enviar_siguiente(r: Recursos, cartero: Cartero, sitio: str) -> bool:
                     return True
                 datos["codigo"] = r.seguridad.codigo_para(datos["codigo_id"])
                 datos["minutos"] = parametros["codigo_minutos"]
+            elif fila["plantilla"] in ("invitacion", "restablecer"):
+                if not bd.enlace(datos["enlace_id"], ahora):
+                    bd.correo_fallido(fila["id"], "El enlace ya venció", ahora, maximo)
+                    return True
+                datos["enlace"] = r.seguridad.enlace_para(datos["enlace_id"])
+                datos["horas"] = parametros["enlace_clave_horas"]
             asunto, texto = redactar(fila["plantilla"], datos, bd.textos_confirmados(), sitio)
             cartero.enviar(fila["para"], asunto, texto, clave=fila["clave"])
         except Exception as error:
@@ -104,6 +129,22 @@ def recordar_pendientes(r: Recursos) -> None:
         antes = timedelta(hours=bd.parametros()["recordatorio_horas"])
         if evento and evento.inscripcion_cierra - antes <= ahora < evento.inscripcion_cierra:
             bd.encolar_recordatorios(evento.inscripcion_cierra)
+
+
+def publicar_programados(r: Recursos) -> None:
+    """Avisos con hora puesta de antemano."""
+    ahora = r.ahora()
+    with r.bd as bd:
+        for aviso in bd.avisos_por_publicar(ahora):
+            bd.publicar_aviso(aviso["id"], ahora)
+            if aviso["enviar_correo"]:
+                encolar_aviso(bd, aviso)
+            bd.anotar(None, "publicar_aviso", "aviso", aviso["id"], detalle={"programado": True})
+
+
+def encolar_aviso(bd, aviso: Fila) -> None:
+    datos = {"titulo": aviso["titulo"], "cuerpo": aviso["cuerpo"]}
+    bd.encolar_a_equipos(f"aviso:{aviso['id']}", "aviso", datos, aviso["solo_confirmados"])
 
 
 def limpiar_vencidos(r: Recursos) -> None:

@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { DatosDePago } from "@/components/Copiar";
 import { Marco } from "@/components/Marco";
 import { Salir } from "@/components/Salir";
 import { Placa } from "@/components/Teclado";
 import { claseBoton, Estado, Mensaje } from "@/components/ui";
 import { apiServidor, exigirLider, leerEvento } from "@/lib/api/servidor";
-import { dinero, fechaHora, lineas } from "@/lib/formato";
+import { celular, dinero, fechaHora, nombreSemestre, pares } from "@/lib/formato";
 import { Retirar } from "./Retirar";
 import { SubirComprobante } from "./SubirComprobante";
 
@@ -73,11 +74,7 @@ export default async function MiEquipo() {
                 Costo: <strong>{fechas ? dinero(fechas.costo_centavos) : ""}</strong>. Puedes subir el comprobante hasta
                 el {fechaHora(equipo.plazo_comprobante)}.
               </p>
-              <ul className="list-disc pl-5">
-                {lineas(evento?.textos.formas_pago).map((forma) => (
-                  <li key={forma}>{forma}</li>
-                ))}
-              </ul>
+              {evento?.textos.formas_pago && <DatosDePago datos={pares(evento.textos.formas_pago)} />}
               <SubirComprobante />
             </>
           )}
@@ -139,7 +136,7 @@ export default async function MiEquipo() {
             Datos del equipo
           </h2>
           <p>
-            {equipo.universidad}, semestre {equipo.semestre}
+            {equipo.universidad}, {nombreSemestre(equipo.semestre)}
           </p>
           <ol className="list-decimal pl-5">
             <li>{equipo.lider_nombre} (líder)</li>
@@ -148,7 +145,7 @@ export default async function MiEquipo() {
             ))}
           </ol>
           <p className="break-all">
-            {equipo.lider_correo}, {equipo.lider_celular}
+            {equipo.lider_correo}, {celular(equipo.lider_celular)}
           </p>
           {equipo.puede_corregir && (
             <Link href="/equipo/editar" className={claseBoton("claro")}>

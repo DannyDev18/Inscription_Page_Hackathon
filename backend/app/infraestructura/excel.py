@@ -5,7 +5,7 @@ from typing import Any
 
 import xlsxwriter
 
-from app.dominio.mensajes import ECUADOR
+from app.dominio.fases import ECUADOR
 
 COLUMNAS = (
     ("Código", 10),
@@ -24,8 +24,8 @@ COLUMNAS = (
     ("Inscrito", 18),
 )
 ESTADOS = {
-    "pendiente": "Pendiente",
-    "en_revision": "En revisión",
+    "pendiente": "Falta comprobante",
+    "en_revision": "Pago por revisar",
     "confirmada": "Confirmada",
     "rechazada": "Rechazada",
 }

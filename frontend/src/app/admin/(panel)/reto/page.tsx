@@ -1,19 +1,24 @@
+import { Cabecera } from "@/components/panel";
 import { Mensaje } from "@/components/ui";
-import { apiServidor, exigirOrganizador } from "@/lib/api/servidor";
-import { PanelReto } from "./reto";
+import { apiServidor, exigirOrganizador, leerEvento } from "@/lib/api/servidor";
+import { EditorReto } from "./EditorReto";
 
 export default async function PaginaReto() {
-  await exigirOrganizador("reto");
-  const { data, response } = await (await apiServidor()).GET("/api/admin/reto");
-
+  const sesion = await exigirOrganizador("reto");
+  const [{ data }, evento] = await Promise.all([(await apiServidor()).GET("/api/admin/reto"), leerEvento()]);
+  if (!data || !evento) {
+    return (
+      <>
+        <Cabecera titulo="Reto" />
+        <Mensaje error>No pudimos cargar el reto. Intenta de nuevo en un momento.</Mensaje>
+      </>
+    );
+  }
   return (
-    <div className="space-y-8">
-      <h1 className="text-3xl font-bold">Reto</h1>
-      {response.ok ? (
-        <PanelReto reto={data ?? null} />
-      ) : (
-        <Mensaje error>No pudimos cargar el reto.</Mensaje>
-      )}
-    </div>
+    <EditorReto
+      datos={data}
+      ahora={evento.ahora}
+      puedeLiberar={Boolean(sesion.permisos?.includes("liberar_reto"))}
+    />
   );
 }

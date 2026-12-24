@@ -29,6 +29,10 @@ class SeguridadLocal:
         """El código sale de su identificador: el proceso de correos lo recalcula sin guardarlo en claro."""
         return f"{int.from_bytes(self._firma('codigo', codigo_id)[:8]) % 1_000_000:06d}"
 
+    def enlace_para(self, enlace_id: str) -> str:
+        """Lo que va en el correo de invitación. Igual que el código: se recalcula y no se guarda."""
+        return f"{enlace_id}.{self._firma('enlace', enlace_id).hex()}"
+
     def cifrar_clave(self, clave: str) -> str:
         with self._turnos:
             return self._cifrador.hash(clave)

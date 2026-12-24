@@ -16,6 +16,7 @@ from app.dominio.puertos import Recursos, Sonda
 from app.infraestructura.archivos import SondaVolumen, Volumen
 from app.infraestructura.base import Almacen, SondaBase, crear_motor
 from app.infraestructura.excel import libro_equipos
+from app.infraestructura.imagenes import limpiar_imagen
 from app.infraestructura.seguridad import SeguridadLocal
 
 
@@ -26,7 +27,7 @@ def ahora_utc() -> datetime:
 def fabrica_recursos(ajustes: Ajustes, motor: Any, ahora: Callable[[], datetime]) -> Callable[[], Recursos]:
     seguridad = SeguridadLocal(ajustes.clave_secreta.get_secret_value())
     archivos = Volumen(ajustes.ruta_archivos)
-    return lambda: Recursos(Almacen(motor), ahora, seguridad, archivos, libro_equipos)
+    return lambda: Recursos(Almacen(motor), ahora, seguridad, archivos, libro_equipos, limpiar_imagen)
 
 
 def crear_app(

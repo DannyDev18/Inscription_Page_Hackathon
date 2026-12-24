@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Marco } from "@/components/Marco";
 import { apiServidor, exigirLider, leerEvento } from "@/lib/api/servidor";
-import { lineas } from "@/lib/formato";
+import { pares } from "@/lib/formato";
 import { Editar } from "./Editar";
 
 export const metadata: Metadata = { title: "Corregir datos" };
@@ -25,7 +25,7 @@ export default async function EditarEquipo() {
         }}
         minimo={evento?.fechas?.min_integrantes ?? 1}
         maximo={evento?.fechas?.max_integrantes ?? 5}
-        universidades={lineas(evento?.textos.universidades)}
+        universidades={pares(evento?.textos.universidades)}
       />
     </Marco>
   );

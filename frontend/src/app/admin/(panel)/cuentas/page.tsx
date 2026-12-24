@@ -1,29 +1,19 @@
+import { Cabecera } from "@/components/panel";
 import { Mensaje } from "@/components/ui";
 import { apiServidor, exigirOrganizador } from "@/lib/api/servidor";
-import { PanelCuentas } from "./cuentas";
+import { Cuentas } from "./ListaCuentas";
 
 export default async function PaginaCuentas() {
-  await exigirOrganizador("cuentas");
-  const cliente = await apiServidor();
-  const [cuentasRes, rolesRes] = await Promise.all([
-    cliente.GET("/api/admin/cuentas"),
-    cliente.GET("/api/admin/roles"),
-  ]);
-
-  const listo = Boolean(cuentasRes.data && rolesRes.data);
-
-  return (
-    <div className="space-y-8">
-      <h1 className="text-3xl font-bold">Cuentas y roles</h1>
-      {listo && cuentasRes.data && rolesRes.data ? (
-        <PanelCuentas
-          cuentas={cuentasRes.data}
-          roles={rolesRes.data.roles}
-          permisos={rolesRes.data.permisos}
-        />
-      ) : (
-        <Mensaje error>No pudimos cargar las cuentas y roles.</Mensaje>
-      )}
-    </div>
-  );
+  const sesion = await exigirOrganizador("cuentas");
+  const api = await apiServidor();
+  const [cuentas, roles] = await Promise.all([api.GET("/api/admin/cuentas"), api.GET("/api/admin/roles")]);
+  if (!cuentas.data || !roles.data) {
+    return (
+      <>
+        <Cabecera titulo="Cuentas" />
+        <Mensaje error>No pudimos cargar las cuentas. Intenta de nuevo en un momento.</Mensaje>
+      </>
+    );
+  }
+  return <Cuentas cuentas={cuentas.data} {...roles.data} propia={sesion.correo} />;
 }

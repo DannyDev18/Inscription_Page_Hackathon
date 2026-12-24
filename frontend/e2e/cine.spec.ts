@@ -16,8 +16,9 @@ const legibles = (page: Page, zona: string) =>
 test("el botón de inscripción está en la primera pantalla y se puede pulsar durante la animación", async ({ page }) => {
   await page.goto("/", { waitUntil: "commit" });
   const boton = page.locator("#inicio").getByRole("link", { name: "Inscribir a mi equipo" });
-  await expect(boton).toBeInViewport({ ratio: 1 });
-  await expect(page.getByRole("heading", { level: 1 })).toBeInViewport({ ratio: 1 });
+  // 0.99 y no 1: con medidas en fracciones de píxel, el navegador puede dar 0.9999998
+  await expect(boton).toBeInViewport({ ratio: 0.99 });
+  await expect(page.getByRole("heading", { level: 1 })).toBeInViewport({ ratio: 0.99 });
   await boton.click();
   await expect(page).toHaveURL(/\/inscripcion$/);
 });

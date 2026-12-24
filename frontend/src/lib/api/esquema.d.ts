@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/admin/auditoria": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ver Auditoria */
+        get: operations["ver_auditoria_api_admin_auditoria_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/avisos": {
         parameters: {
             query?: never;
@@ -22,6 +39,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/avisos/alcance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Alcance Avisos */
+        get: operations["alcance_avisos_api_admin_avisos_alcance_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/avisos/{aviso_id}": {
         parameters: {
             query?: never;
@@ -32,7 +66,8 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /** Borrar Aviso */
+        delete: operations["borrar_aviso_api_admin_avisos__aviso_id__delete"];
         options?: never;
         head?: never;
         /** Editar Aviso */
@@ -99,7 +134,8 @@ export interface paths {
         };
         /** Listar Contenido */
         get: operations["listar_contenido_api_admin_contenido_get"];
-        put?: never;
+        /** Guardar Contenido */
+        put: operations["guardar_contenido_api_admin_contenido_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -107,16 +143,16 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/contenido/{clave}": {
+    "/api/admin/contenido/{clave}/historial": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
-        /** Guardar Contenido */
-        put: operations["guardar_contenido_api_admin_contenido__clave__put"];
+        /** Historial Contenido */
+        get: operations["historial_contenido_api_admin_contenido__clave__historial_get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -159,6 +195,23 @@ export interface paths {
         patch: operations["editar_cuenta_api_admin_cuentas__cuenta_id__patch"];
         trace?: never;
     };
+    "/api/admin/cuentas/{cuenta_id}/restablecer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restablecer Acceso */
+        post: operations["restablecer_acceso_api_admin_cuentas__cuenta_id__restablecer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/entregas": {
         parameters: {
             query?: never;
@@ -168,6 +221,40 @@ export interface paths {
         };
         /** Listar Entregas */
         get: operations["listar_entregas_api_admin_entregas_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/entregas/recordar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Recordar Entregas */
+        post: operations["recordar_entregas_api_admin_entregas_recordar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/entregas/resumen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Resumen Entregas */
+        get: operations["resumen_entregas_api_admin_entregas_resumen_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -313,6 +400,23 @@ export interface paths {
         patch: operations["guardar_evento_api_admin_evento_patch"];
         trace?: never;
     };
+    "/api/admin/imagenes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Subir Imagen */
+        post: operations["subir_imagen_api_admin_imagenes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/parametros": {
         parameters: {
             query?: never;
@@ -322,7 +426,8 @@ export interface paths {
         };
         /** Listar Parametros */
         get: operations["listar_parametros_api_admin_parametros_get"];
-        put?: never;
+        /** Guardar Parametros */
+        put: operations["guardar_parametros_api_admin_parametros_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -330,16 +435,16 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/parametros/{clave}": {
+    "/api/admin/resumen": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
-        /** Guardar Parametro */
-        put: operations["guardar_parametro_api_admin_parametros__clave__put"];
+        /** Ver Resumen */
+        get: operations["ver_resumen_api_admin_resumen_get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -360,6 +465,41 @@ export interface paths {
         put: operations["guardar_reto_api_admin_reto_put"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/reto/archivos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Subir Archivo Reto */
+        post: operations["subir_archivo_reto_api_admin_reto_archivos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/reto/archivos/{archivo_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ver Archivo Reto */
+        get: operations["ver_archivo_reto_api_admin_reto_archivos__archivo_id__get"];
+        put?: never;
+        post?: never;
+        /** Borrar Archivo Reto */
+        delete: operations["borrar_archivo_reto_api_admin_reto_archivos__archivo_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -392,7 +532,8 @@ export interface paths {
         /** Listar Roles */
         get: operations["listar_roles_api_admin_roles_get"];
         put?: never;
-        post?: never;
+        /** Crear Rol */
+        post: operations["crear_rol_api_admin_roles_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -523,6 +664,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/imagenes/{imagen_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Imagen
+         * @description Cada foto nueva tiene otra dirección, así que el navegador puede guardarla.
+         */
+        get: operations["imagen_api_imagenes__imagen_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/reto": {
         parameters: {
             query?: never;
@@ -532,6 +693,23 @@ export interface paths {
         };
         /** Reto */
         get: operations["reto_api_reto_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reto/archivos/{archivo_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Archivo Reto */
+        get: operations["archivo_reto_api_reto_archivos__archivo_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -572,7 +750,8 @@ export interface paths {
         delete: operations["salir_api_sesion_delete"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** Cambiar Nombre */
+        patch: operations["cambiar_nombre_api_sesion_patch"];
         trace?: never;
     };
     "/api/sesion/admin": {
@@ -612,6 +791,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sesion/clave-nueva": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Crear Clave */
+        post: operations["crear_clave_api_sesion_clave_nueva_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sesion/codigo": {
         parameters: {
             query?: never;
@@ -623,6 +819,23 @@ export interface paths {
         put?: never;
         /** Pedir Codigo */
         post: operations["pedir_codigo_api_sesion_codigo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sesion/enlace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ver Enlace */
+        post: operations["ver_enlace_api_sesion_enlace_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -646,18 +859,73 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sesion/recuperar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recuperar Clave
+         * @description Responde lo mismo exista o no la cuenta.
+         */
+        post: operations["recuperar_clave_api_sesion_recuperar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Aceptacion */
+        Aceptacion: {
+            /**
+             * Aceptado En
+             * Format: date-time
+             */
+            aceptado_en: string;
+            /** Version */
+            version: string;
+        };
+        /**
+         * Alcance
+         * @description Cuántos equipos leerán el aviso; cada uno recibe un solo correo, en el del líder.
+         */
+        Alcance: {
+            /** Confirmados */
+            confirmados: number;
+            /** Todos */
+            todos: number;
+        };
+        /** ArchivoReto */
+        ArchivoReto: {
+            /** Id */
+            id: string;
+            /** Nombre */
+            nombre: string;
+            /** Tamano Bytes */
+            tamano_bytes: number;
+            /** Tipo Mime */
+            tipo_mime: string;
+        };
         /** AvisoAdmin */
         AvisoAdmin: {
             /** Autor */
             autor: string;
             /** Cuerpo */
             cuerpo: string;
+            /** Enviar Correo */
+            enviar_correo: boolean;
             /** Id */
             id: string;
+            /** Programado Para */
+            programado_para: string | null;
             /** Publicado En */
             publicado_en: string | null;
             /** Solo Confirmados */
@@ -686,6 +954,13 @@ export interface components {
              * Format: binary
              */
             archivo: string;
+            /**
+             * Fecha Pago
+             * Format: date
+             */
+            fecha_pago: string;
+            /** Numero */
+            numero: string;
         };
         /** Body_entregar_api_equipo_entregas_post */
         Body_entregar_api_equipo_entregas_post: {
@@ -704,6 +979,22 @@ export interface components {
             /** Repositorio Url */
             repositorio_url: string;
         };
+        /** Body_subir_archivo_reto_api_admin_reto_archivos_post */
+        Body_subir_archivo_reto_api_admin_reto_archivos_post: {
+            /**
+             * Archivo
+             * Format: binary
+             */
+            archivo: string;
+        };
+        /** Body_subir_imagen_api_admin_imagenes_post */
+        Body_subir_imagen_api_admin_imagenes_post: {
+            /**
+             * Archivo
+             * Format: binary
+             */
+            archivo: string;
+        };
         /** CambiarClave */
         CambiarClave: {
             /** Actual */
@@ -711,12 +1002,34 @@ export interface components {
             /** Nueva */
             nueva: string;
         };
+        /** Cambio */
+        Cambio: {
+            /** Accion */
+            accion: string;
+            /**
+             * Creado En
+             * Format: date-time
+             */
+            creado_en: string;
+            /** Detalle */
+            detalle: {
+                [key: string]: unknown;
+            };
+            /** Entidad */
+            entidad: string;
+            /** Id */
+            id: number;
+            /** Quien */
+            quien: string | null;
+            /** Sobre */
+            sobre: string | null;
+        };
         /** CambiosCuenta */
         CambiosCuenta: {
             /** Activo */
             activo?: boolean | null;
-            /** Clave */
-            clave?: string | null;
+            /** Nombre */
+            nombre?: string | null;
             /** Rol */
             rol?: string | null;
         };
@@ -727,10 +1040,16 @@ export interface components {
              * @enum {string}
              */
             estado: "en_revision" | "aprobado" | "rechazado";
+            /** Fecha Pago */
+            fecha_pago: string | null;
             /** Id */
             id: string;
             /** Motivo Rechazo */
             motivo_rechazo: string | null;
+            /** Numero */
+            numero: string | null;
+            /** Numero Repetido En */
+            numero_repetido_en: string[];
             /** Repetido En */
             repetido_en: string[];
             /** Revisado En */
@@ -749,17 +1068,32 @@ export interface components {
         };
         /** Contenido */
         Contenido: {
+            /** Ayuda */
+            ayuda: string;
             /** Clave */
             clave: string;
+            /** Columnas */
+            columnas: string[];
             /** Confirmado */
             confirmado: boolean;
+            /**
+             * De Ejemplo
+             * @description Se ve en la web y todavía dice «ejemplo»
+             */
+            de_ejemplo: boolean;
             /** Etiqueta */
             etiqueta: string;
             /**
              * Formato
              * @enum {string}
              */
-            formato: "texto" | "lista" | "pares";
+            formato: "texto" | "lista" | "pares" | "imagen" | "fotos";
+            /** Grupo */
+            grupo: string;
+            /** Maximo */
+            maximo: number;
+            /** Publico */
+            publico: boolean;
             /** Valor */
             valor: string;
         };
@@ -779,10 +1113,22 @@ export interface components {
             /** Ultimo Error */
             ultimo_error: string | null;
         };
+        /** CorreoCuenta */
+        CorreoCuenta: {
+            /** Correo */
+            correo: string;
+        };
         /** CorreoNuevo */
         CorreoNuevo: {
             /** Correo */
             correo: string;
+        };
+        /** CrearClave */
+        CrearClave: {
+            /** Clave */
+            clave: string;
+            /** Enlace */
+            enlace: string;
         };
         /** Cuenta */
         Cuenta: {
@@ -795,14 +1141,28 @@ export interface components {
              * Format: date-time
              */
             creado_en: string;
-            /** Debe Cambiar Clave */
-            debe_cambiar_clave: boolean;
             /** Id */
             id: string;
             /** Nombre */
             nombre: string;
+            /**
+             * Pendiente
+             * @description Todavía no crea su contraseña
+             */
+            pendiente: boolean;
             /** Rol */
             rol: string;
+            /** Ultimo Acceso */
+            ultimo_acceso: string | null;
+        };
+        /** DatosEnlace */
+        DatosEnlace: {
+            /** Clave Minimo */
+            clave_minimo: number;
+            /** Correo */
+            correo: string;
+            /** Nombre */
+            nombre: string;
         };
         /** DatosEvento */
         DatosEvento: {
@@ -846,6 +1206,7 @@ export interface components {
         };
         /** DetalleEquipo */
         DetalleEquipo: {
+            aceptacion: components["schemas"]["Aceptacion"] | null;
             /** Codigo */
             codigo: string;
             /** Comprobantes */
@@ -874,6 +1235,8 @@ export interface components {
             lider_correo: string;
             /** Lider Nombre */
             lider_nombre: string;
+            /** Motivos Rechazo */
+            motivos_rechazo: string[];
             /** Nombre */
             nombre: string;
             /** Semestre */
@@ -886,6 +1249,18 @@ export interface components {
             /** Disponible */
             disponible: boolean;
         };
+        /** Enlace */
+        Enlace: {
+            /** Nombre */
+            nombre: string;
+            /** Url */
+            url: string;
+        };
+        /** EnlaceClave */
+        EnlaceClave: {
+            /** Enlace */
+            enlace: string;
+        };
         /** EntradaAviso */
         EntradaAviso: {
             /** Cuerpo */
@@ -895,6 +1270,8 @@ export interface components {
              * @default false
              */
             enviar_correo: boolean;
+            /** Programado Para */
+            programado_para?: string | null;
             /**
              * Publicar
              * @default false
@@ -910,13 +1287,8 @@ export interface components {
         };
         /** EntradaContenido */
         EntradaContenido: {
-            /**
-             * Confirmado
-             * @default false
-             */
-            confirmado: boolean;
-            /** Valor */
-            valor: string;
+            /** Textos */
+            textos: components["schemas"]["TextoNuevo"][];
         };
         /** EntradaEquipo */
         EntradaEquipo: {
@@ -936,15 +1308,27 @@ export interface components {
             /** Universidad */
             universidad: string;
         };
-        /** EntradaParametro */
-        EntradaParametro: {
-            /** Valor */
-            valor: number;
+        /** EntradaParametros */
+        EntradaParametros: {
+            /** Valores */
+            valores: {
+                [key: string]: number;
+            };
         };
         /** EntradaReto */
         EntradaReto: {
+            /**
+             * Automatico
+             * @default false
+             */
+            automatico: boolean;
             /** Cuerpo */
             cuerpo: string;
+            /**
+             * Enlaces
+             * @default []
+             */
+            enlaces: components["schemas"]["Enlace"][];
             /** Titulo */
             titulo: string;
         };
@@ -1061,6 +1445,15 @@ export interface components {
             /** Universidad */
             universidad: string;
         };
+        /** EquipoSinEntrega */
+        EquipoSinEntrega: {
+            /** Codigo */
+            codigo: string;
+            /** Equipo */
+            equipo: string;
+            /** Equipo Id */
+            equipo_id: string;
+        };
         /**
          * EventoPublico
          * @description `fechas` es null mientras un Admin no las confirme en Ajustes.
@@ -1090,10 +1483,36 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** ImagenSubida */
+        ImagenSubida: {
+            /** Ruta */
+            ruta: string;
+        };
+        /** Invitacion */
+        Invitacion: {
+            /**
+             * Enlace
+             * @description Solo mientras el servidor no haya enviado ningún correo
+             */
+            enlace: string | null;
+        };
+        /** ListaCambios */
+        ListaCambios: {
+            /** Encontrados */
+            encontrados: number;
+            /** Movimientos */
+            movimientos: components["schemas"]["Cambio"][];
+            /** Por Pagina */
+            por_pagina: number;
+        };
         /** ListaEquipos */
         ListaEquipos: {
+            /** Encontrados */
+            encontrados: number;
             /** Equipos */
             equipos: components["schemas"]["EquipoEnLista"][];
+            /** Por Pagina */
+            por_pagina: number;
             /** Totales */
             totales: {
                 [key: string]: number;
@@ -1167,10 +1586,13 @@ export interface components {
             /** Quien */
             quien: string | null;
         };
+        /** NombrePropio */
+        NombrePropio: {
+            /** Nombre */
+            nombre: string;
+        };
         /** NuevaCuenta */
         NuevaCuenta: {
-            /** Clave */
-            clave: string;
             /** Correo */
             correo: string;
             /** Nombre */
@@ -1207,10 +1629,14 @@ export interface components {
             clave: string;
             /** Descripcion */
             descripcion: string;
+            /** Grupo */
+            grupo: string;
             /** Maximo */
             maximo: number;
             /** Minimo */
             minimo: number;
+            /** Unidad */
+            unidad: string;
             /** Valor */
             valor: number;
         };
@@ -1223,8 +1649,17 @@ export interface components {
         Permiso: {
             /** Descripcion */
             descripcion: string;
+            /** Grupo */
+            grupo: string;
             /** Id */
             id: string;
+            /** Requiere */
+            requiere: string | null;
+        };
+        /** Recordados */
+        Recordados: {
+            /** Equipos */
+            equipos: number;
         };
         /** RespuestaSalud */
         RespuestaSalud: {
@@ -1238,10 +1673,62 @@ export interface components {
                 [key: string]: boolean;
             };
         };
+        /**
+         * ResumenAdmin
+         * @description Lo que la persona no puede ver llega vacío.
+         */
+        ResumenAdmin: {
+            /** Correos Probados */
+            correos_probados: boolean;
+            /** Entregas */
+            entregas: number | null;
+            /** Movimientos */
+            movimientos: components["schemas"]["Cambio"][];
+            /** Roles Sin Codigo */
+            roles_sin_codigo: string[];
+            /** Textos De Ejemplo */
+            textos_de_ejemplo: string[];
+            /** Textos Pendientes */
+            textos_pendientes: number;
+            /** Totales */
+            totales: {
+                [key: string]: number;
+            } | null;
+        };
+        /** ResumenEntregas */
+        ResumenEntregas: {
+            /**
+             * Ahora
+             * Format: date-time
+             */
+            ahora: string;
+            /** Confirmados */
+            confirmados: number;
+            /** Entrega Cierra */
+            entrega_cierra: string | null;
+            /** Faltan */
+            faltan: components["schemas"]["EquipoSinEntrega"][];
+            /** Inicia */
+            inicia: string | null;
+        };
         /** RetoAdmin */
         RetoAdmin: {
+            /** Confirmados */
+            confirmados: number;
+            /** Inicia */
+            inicia: string | null;
+            reto: components["schemas"]["RetoGuardado"] | null;
+        };
+        /** RetoGuardado */
+        RetoGuardado: {
+            /** Archivos */
+            archivos: components["schemas"]["ArchivoReto"][];
+            /** Automatico */
+            automatico: boolean;
             /** Cuerpo */
             cuerpo: string;
+            /** Enlaces */
+            enlaces: components["schemas"]["Enlace"][];
             /** Liberado En */
             liberado_en: string | null;
             /** Titulo */
@@ -1249,8 +1736,12 @@ export interface components {
         };
         /** RetoPublico */
         RetoPublico: {
+            /** Archivos */
+            archivos: components["schemas"]["ArchivoReto"][];
             /** Cuerpo */
             cuerpo: string;
+            /** Enlaces */
+            enlaces: components["schemas"]["Enlace"][];
             /**
              * Liberado En
              * Format: date-time
@@ -1274,17 +1765,31 @@ export interface components {
         };
         /** Rol */
         Rol: {
+            /** Cuentas */
+            cuentas: number;
             /** Id */
             id: string;
             /** Nombre */
             nombre: string;
             /** Permisos */
             permisos: string[];
+            /** Protegido */
+            protegido: boolean;
             /** Segundo Factor */
             segundo_factor: boolean;
         };
+        /** RolCreado */
+        RolCreado: {
+            /** Id */
+            id: string;
+        };
         /** SesionActual */
         SesionActual: {
+            /**
+             * Clave Minimo
+             * @description Largo de la contraseña, solo para organizadores
+             */
+            clave_minimo?: number | null;
             /** Correo */
             correo: string;
             /**
@@ -1301,11 +1806,25 @@ export interface components {
             permisos: string[];
             /** Rol */
             rol?: string | null;
+            /** Rol Nombre */
+            rol_nombre?: string | null;
             /**
              * Tipo
              * @enum {string}
              */
             tipo: "lider" | "organizador";
+        };
+        /** TextoNuevo */
+        TextoNuevo: {
+            /** Clave */
+            clave: string;
+            /**
+             * Confirmado
+             * @default false
+             */
+            confirmado: boolean;
+            /** Valor */
+            valor: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -1320,6 +1839,23 @@ export interface components {
             /** Error Type */
             type: string;
         };
+        /** VersionTexto */
+        VersionTexto: {
+            /** Confirmado */
+            confirmado: boolean;
+            /**
+             * Creado En
+             * Format: date-time
+             * @description Cuándo dejó de estar vigente
+             */
+            creado_en: string;
+            /** Id */
+            id: number;
+            /** Quien */
+            quien: string | null;
+            /** Valor */
+            valor: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -1329,6 +1865,38 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    ver_auditoria_api_admin_auditoria_get: {
+        parameters: {
+            query?: {
+                buscar?: string;
+                pagina?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListaCambios"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     listar_avisos_api_admin_avisos_get: {
         parameters: {
             query?: never;
@@ -1361,6 +1929,55 @@ export interface operations {
                 "application/json": components["schemas"]["EntradaAviso"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    alcance_avisos_api_admin_avisos_alcance_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Alcance"];
+                };
+            };
+        };
+    };
+    borrar_aviso_api_admin_avisos__aviso_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                aviso_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             204: {
@@ -1524,13 +2141,11 @@ export interface operations {
             };
         };
     };
-    guardar_contenido_api_admin_contenido__clave__put: {
+    guardar_contenido_api_admin_contenido_put: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                clave: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody: {
@@ -1545,6 +2160,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    historial_contenido_api_admin_contenido__clave__historial_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clave: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionTexto"][];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -1591,11 +2237,13 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
-            204: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Invitacion"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -1641,6 +2289,37 @@ export interface operations {
             };
         };
     };
+    restablecer_acceso_api_admin_cuentas__cuenta_id__restablecer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cuenta_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invitacion"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     listar_entregas_api_admin_entregas_get: {
         parameters: {
             query?: never;
@@ -1657,6 +2336,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EntregaAdmin"][];
+                };
+            };
+        };
+    };
+    recordar_entregas_api_admin_entregas_recordar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recordados"];
+                };
+            };
+        };
+    };
+    resumen_entregas_api_admin_entregas_resumen_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumenEntregas"];
                 };
             };
         };
@@ -1728,6 +2447,8 @@ export interface operations {
             query?: {
                 buscar?: string;
                 estado?: ("pendiente" | "en_revision" | "confirmada" | "rechazada") | null;
+                orden?: "prioridad" | "nombre" | "recientes" | "antiguos" | "codigo" | "universidad";
+                pagina?: number;
             };
             header?: never;
             path?: never;
@@ -1923,6 +2644,39 @@ export interface operations {
             };
         };
     };
+    subir_imagen_api_admin_imagenes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_subir_imagen_api_admin_imagenes_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImagenSubida"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     listar_parametros_api_admin_parametros_get: {
         parameters: {
             query?: never;
@@ -1943,18 +2697,16 @@ export interface operations {
             };
         };
     };
-    guardar_parametro_api_admin_parametros__clave__put: {
+    guardar_parametros_api_admin_parametros_put: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                clave: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["EntradaParametro"];
+                "application/json": components["schemas"]["EntradaParametros"];
             };
         };
         responses: {
@@ -1976,6 +2728,26 @@ export interface operations {
             };
         };
     };
+    ver_resumen_api_admin_resumen_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumenAdmin"];
+                };
+            };
+        };
+    };
     ver_reto_api_admin_reto_get: {
         parameters: {
             query?: never;
@@ -1991,7 +2763,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RetoAdmin"] | null;
+                    "application/json": components["schemas"]["RetoAdmin"];
                 };
             };
         };
@@ -2008,6 +2780,95 @@ export interface operations {
                 "application/json": components["schemas"]["EntradaReto"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    subir_archivo_reto_api_admin_reto_archivos_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_subir_archivo_reto_api_admin_reto_archivos_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ver_archivo_reto_api_admin_reto_archivos__archivo_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                archivo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    borrar_archivo_reto_api_admin_reto_archivos__archivo_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                archivo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             204: {
@@ -2065,6 +2926,39 @@ export interface operations {
             };
         };
     };
+    crear_rol_api_admin_roles_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntradaRol"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RolCreado"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     guardar_rol_api_admin_roles__rol_id__put: {
         parameters: {
             query?: never;
@@ -2100,7 +2994,9 @@ export interface operations {
     };
     borrar_rol_api_admin_roles__rol_id__delete: {
         parameters: {
-            query?: never;
+            query?: {
+                pasar_a?: string | null;
+            };
             header?: never;
             path: {
                 rol_id: string;
@@ -2384,6 +3280,35 @@ export interface operations {
             };
         };
     };
+    imagen_api_imagenes__imagen_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                imagen_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     reto_api_reto_get: {
         parameters: {
             query?: never;
@@ -2400,6 +3325,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RetoPublico"];
+                };
+            };
+        };
+    };
+    archivo_reto_api_reto_archivos__archivo_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                archivo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -2471,6 +3425,37 @@ export interface operations {
             };
         };
     };
+    cambiar_nombre_api_sesion_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NombrePropio"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     entrar_admin_api_sesion_admin_post: {
         parameters: {
             query?: never;
@@ -2533,6 +3518,37 @@ export interface operations {
             };
         };
     };
+    crear_clave_api_sesion_clave_nueva_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrearClave"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     pedir_codigo_api_sesion_codigo_post: {
         parameters: {
             query?: never;
@@ -2566,6 +3582,39 @@ export interface operations {
             };
         };
     };
+    ver_enlace_api_sesion_enlace_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnlaceClave"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatosEnlace"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     entrar_lider_api_sesion_lider_post: {
         parameters: {
             query?: never;
@@ -2585,6 +3634,39 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recuperar_clave_api_sesion_recuperar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorreoCuenta"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
             };
             /** @description Validation Error */
             422: {

@@ -3,12 +3,14 @@
 import os
 import uuid
 from datetime import UTC, datetime, timedelta
+from io import BytesIO
 from pathlib import Path
 
 import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
+from PIL import Image
 from pydantic import SecretStr
 from sqlalchemy import create_engine, pool, text
 from sqlalchemy.engine import make_url
@@ -31,8 +33,17 @@ FECHAS = {
     "max_integrantes": 5,
     "min_integrantes": 1,
 }
-PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 100
+
+
+def _imagen(formato: str, **opciones) -> bytes:
+    salida = BytesIO()
+    Image.effect_noise((60, 40), 50).convert("RGB").save(salida, formato, **opciones)
+    return salida.getvalue()
+
+
+PNG, JPG = _imagen("PNG"), _imagen("JPEG")
 PDF = b"%PDF-1.7\n" + b"0" * 100
+PAGO = {"numero": "000 123-456", "fecha_pago": "2027-01-19"}
 
 
 def equipo(nombre: str = "Killa Lab", personas: int = 5, **cambios) -> dict:
@@ -150,7 +161,7 @@ class Sistema:
         lider = self.lider(correo)
         creado = lider.post("/api/equipo", json=equipo(nombre))
         assert creado.status_code == 201, creado.text
-        subida = lider.post("/api/equipo/comprobante", files={"archivo": ("pago.png", archivo)})
+        subida = lider.post("/api/equipo/comprobante", data=PAGO, files={"archivo": ("pago.png", archivo)})
         assert subida.status_code == 204, subida.text
         comprobante = self.sql(
             "select id::text as id from comprobantes where equipo_id = :e order by subido_en desc",
@@ -167,7 +178,9 @@ class Sistema:
     def empezar_evento(self) -> None:
         """Mueve el reloj una hora después del inicio, libera el reto y vuelve a dejar sesiones vigentes."""
         self.ahora = datetime(2027, 2, 4, 14, 0, tzinfo=UTC)
-        self.sql("update sesiones set vence_en = :v", v=self.ahora + timedelta(days=2))
+        self.sql(
+            "update sesiones set vence_en = :v, usada_en = :a", v=self.ahora + timedelta(days=2), a=self.ahora
+        )
         admin = self.organizador()
         assert admin.put("/api/admin/reto", json={"titulo": "Reto", "cuerpo": "Secreto"}).status_code == 204
         assert admin.post("/api/admin/reto/liberar").status_code == 204
@@ -177,7 +190,8 @@ class Sistema:
 def sistema(url_bd, tmp_path):
     s = Sistema(url_bd, tmp_path)
     s.sql(
-        """truncate evento, equipos, organizadores, codigos_acceso, sesiones, avisos, reto, correos, bitacora
+        """truncate evento, equipos, organizadores, codigos_acceso, sesiones, avisos, reto, reto_archivos,
+                    correos, bitacora
            restart identity cascade"""
     )
     assert s.organizador().patch("/api/admin/evento", json=FECHAS).status_code == 200

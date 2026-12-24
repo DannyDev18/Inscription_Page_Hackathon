@@ -17,18 +17,24 @@ export function Boton({ tono, className = "", ...resto }: ComponentProps<"button
 export const claseEntrada =
   "w-full rounded-lg border-2 border-brillo/60 bg-noche px-3 py-2 text-claro focus:border-ambar aria-invalid:border-alerta";
 
+export const descrito = (id: string, ayuda?: ReactNode, error?: string | null) =>
+  [ayuda && `${id}-ayuda`, error && `${id}-error`].filter(Boolean).join(" ") || undefined;
+
 /** Etiqueta, ayuda y error unidos al control por aria-describedby. El hijo recibe esas propiedades. */
 export function Campo({
   id,
   etiqueta,
   ayuda,
   error,
+  cuenta,
   children,
 }: {
   id: string;
   etiqueta: ReactNode;
   ayuda?: ReactNode;
   error?: string | null;
+  /** Caracteres escritos y máximo: "32/40" a la derecha de la etiqueta. */
+  cuenta?: [number, number];
   children: (props: {
     id: string;
     className: string;
@@ -36,18 +42,34 @@ export function Campo({
     "aria-invalid"?: true;
   }) => ReactNode;
 }) {
-  const descrito = [ayuda && `${id}-ayuda`, error && `${id}-error`].filter(Boolean).join(" ") || undefined;
   return (
     <div>
-      <label htmlFor={id} className="mb-1 block font-semibold">
-        {etiqueta}
-      </label>
+      <div className="mb-1 flex items-baseline justify-between gap-4">
+        <label htmlFor={id} className="font-semibold">
+          {etiqueta}
+        </label>
+        {cuenta && (
+          <span className={`text-sm tabular-nums ${cuenta[0] > cuenta[1] ? "font-semibold text-alerta" : "text-claro/75"}`}>
+            {cuenta[0]}/{cuenta[1]}
+            <span className="sr-only"> caracteres</span>
+          </span>
+        )}
+      </div>
       {children({
         id,
         className: claseEntrada,
-        "aria-describedby": descrito,
+        "aria-describedby": descrito(id, ayuda, error),
         "aria-invalid": error ? true : undefined,
       })}
+      <Notas id={id} ayuda={ayuda} error={error} />
+    </div>
+  );
+}
+
+/** Ayuda y error de un control, con los identificadores que usa aria-describedby. */
+export function Notas({ id, ayuda, error }: { id: string; ayuda?: ReactNode; error?: string | null }) {
+  return (
+    <>
       {ayuda && (
         <p id={`${id}-ayuda`} className="mt-1 text-sm text-claro/75">
           {ayuda}
@@ -58,7 +80,7 @@ export function Campo({
           {error}
         </p>
       )}
-    </div>
+    </>
   );
 }
 

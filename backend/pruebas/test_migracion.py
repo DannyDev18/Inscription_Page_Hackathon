@@ -28,6 +28,10 @@ TABLAS_ESPERADAS = {
     "entregas",
     "correos",
     "bitacora",
+    "enlaces_clave",
+    "reto_archivos",
+    "imagenes",
+    "contenido_historial",
 }
 
 
@@ -142,3 +146,64 @@ def test_migracion_inicial_crea_tablas_restricciones_y_revierte() -> None:
         with motor_admin.connect() as conexion:
             conexion.execute(text(f'DROP DATABASE IF EXISTS "{nombre_bd}" WITH (FORCE)'))
         motor_admin.dispose()
+
+
+@pytest.mark.bd
+def test_la_revision_de_qa_conserva_los_datos_y_se_puede_deshacer() -> None:
+    url_pruebas = os.environ.get("DATABASE_URL_PRUEBAS")
+    if not url_pruebas:
+        pytest.skip("DATABASE_URL_PRUEBAS no está definida.")
+    nombre_bd = f"hatary_prueba_{uuid.uuid4().hex[:12]}"
+    url = make_url(url_pruebas).set(database=nombre_bd).render_as_string(hide_password=False)
+    admin = create_engine(make_url(url_pruebas), isolation_level="AUTOCOMMIT", poolclass=pool.NullPool)
+    with admin.connect() as cx:
+        cx.execute(text(f'create database "{nombre_bd}"'))
+    motor = create_engine(url, poolclass=pool.NullPool)
+    config = Config(str(RAIZ_BACKEND / "alembic.ini"))
+    config.attributes["url"] = url
+
+    def leer(consulta: str) -> list:
+        with motor.connect() as cx:
+            return [tuple(fila) for fila in cx.execute(text(consulta))]
+
+    textos = "select clave, valor, confirmado from contenido where clave <> 'universidades' order by clave"
+    try:
+        command.upgrade(config, "0004")
+        with motor.begin() as cx:
+            cx.exec_driver_sql(
+                """insert into organizadores (correo, nombre, clave_hash, rol)
+                   values ('a@uta.edu.ec', 'Ada', 'x', 'admin');
+                   insert into equipos (codigo, nombre, nombre_norm, universidad, semestre, lider_nombre,
+                                        lider_correo, lider_celular)
+                   values ('HS-0001', 'Alfa', 'alfa', 'UTA', 5, 'Ana Paz', 'ana@uta.edu.ec', '0991234567');
+                   insert into comprobantes (equipo_id, ruta, tipo_mime, tamano_bytes, sha256)
+                   select id, 'x/1', 'image/png', 10, repeat('a', 64) from equipos;
+                   insert into avisos (titulo, cuerpo, autor_id) select 'Hola', 'Hola a todos', id
+                   from organizadores;
+                   insert into reto (titulo, cuerpo) values ('Reto', 'Texto');
+                   update contenido set valor = 'Mi texto', confirmado = true where clave = 'lema'"""
+            )
+        antes = leer(textos)
+        permisos = "select rol_id, permiso_id from roles_permisos order by 1, 2"
+        permisos_antes = leer(permisos)
+
+        command.upgrade(config, "head")
+        assert leer(textos) == antes
+        assert set(permisos_antes) <= set(leer(permisos))
+        assert leer("select numero, fecha_pago from comprobantes") == [(None, None)]
+        assert leer("select activo, pendiente from organizadores") == [(True, False)]
+        assert leer("select id from roles where protegido") == [("admin",)]
+        nuevos = set(leer(permisos)) - set(permisos_antes)
+        assert {p for rol, p in nuevos if rol == "finanzas"} == {"exportar_equipos", "ver_comprobantes"}
+        assert {p for rol, p in nuevos if rol == "organizador"} == {"exportar_equipos", "liberar_reto"}
+        assert leer("select count(*) from contenido where grupo = 'General' and columnas is null") == [(0,)]
+
+        command.downgrade(config, "0004")
+        assert leer(textos) == antes
+        assert leer(permisos) == permisos_antes
+        command.upgrade(config, "head")
+    finally:
+        motor.dispose()
+        with admin.connect() as cx:
+            cx.execute(text(f'drop database if exists "{nombre_bd}" with (force)'))
+        admin.dispose()

@@ -2,8 +2,9 @@
 
 from collections.abc import Sequence
 from typing import Annotated
+from urllib.parse import quote
 
-from fastapi import Depends, Request
+from fastapi import Depends, Request, Response
 
 from app.api.proteccion import Limitador
 from app.dominio.acceso import Sesion, sesion_actual
@@ -41,3 +42,14 @@ def obtener_sesion(request: Request, r: R) -> Sesion | None:
 
 # El permiso lo comprueba cada caso de uso; aquí solo se averigua quién es
 Quien = Annotated[Sesion | None, Depends(obtener_sesion)]
+
+
+def descarga(contenido: bytes, tipo: str, nombre: str | None = None) -> Response:
+    """Con nombre se descarga; sin él se abre, aislado, en el navegador."""
+    modo = f"attachment; filename*=UTF-8''{quote(nombre, safe='')}" if nombre else "inline"
+    cabeceras = {
+        "Cache-Control": "private, no-store",
+        "Content-Security-Policy": "default-src 'none'; sandbox",
+        "Content-Disposition": modo,
+    }
+    return Response(contenido, media_type=tipo, headers=cabeceras)

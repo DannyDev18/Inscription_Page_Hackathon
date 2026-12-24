@@ -18,7 +18,7 @@ import { Sede } from "@/components/landing-cine/Sede";
 import { hito } from "@/components/landing-cine/tiempo";
 import cine from "@/components/landing-cine/cine.module.css";
 import { leerEvento } from "@/lib/api/servidor";
-import { fechaHora, lineas, pares, rangoDias } from "@/lib/formato";
+import { fechaHora, lineas, pares, rangoDias, rutaFoto } from "@/lib/formato";
 
 const SECCION = `${cine.opaca} relative px-5 py-20 sm:px-10 lg:px-16 lg:py-28`;
 const ROTULO = `etiqueta ${cine.rotulo}`;
@@ -38,11 +38,11 @@ function invitacion(evento: Evento | null): { texto: string; botones: [string, s
         texto: `Inscribe a tu equipo hasta el ${fechaHora(fechas.inscripcion_cierra)}.`,
         botones: [
           ["Inscribir a mi equipo", "/inscripcion"],
-          ["Ver mi inscripción", "/equipo"],
+          ["Mi equipo", "/equipo"],
         ],
       };
     case "previa":
-      return { texto: "Las inscripciones ya cerraron.", botones: [["Ver el estado de mi equipo", "/equipo"]] };
+      return { texto: "Las inscripciones ya cerraron.", botones: [["Mi equipo", "/equipo"]] };
     case "evento":
       return {
         texto: `Entrega hasta el ${fechaHora(fechas.entrega_cierra)}.`,
@@ -90,7 +90,7 @@ export default async function Portada() {
   const contacto = pares(textos.contacto);
   const preguntas = pares(textos.preguntas);
   const resultados = pares(textos.resultados);
-  const formasPago = lineas(textos.formas_pago);
+  const formasPago = pares(textos.formas_pago);
 
   const hitos = !fechas
     ? []
@@ -214,11 +214,14 @@ export default async function Portada() {
               <>
                 <p className="mt-4 text-lg">Hasta el {fechaHora(fechas.inscripcion_cierra)}.</p>
                 {formasPago.length > 0 && (
-                  <ul className="mt-3 list-disc pl-5 text-lg">
-                    {formasPago.map((forma) => (
-                      <li key={forma}>{forma}</li>
+                  <dl className="mt-3 text-lg">
+                    {formasPago.map(({ titulo, detalle }, i) => (
+                      <div key={i} className="flex flex-wrap gap-x-2">
+                        <dt>{detalle ? `${titulo}:` : titulo}</dt>
+                        {detalle && <dd className="font-semibold">{detalle}</dd>}
+                      </div>
                     ))}
-                  </ul>
+                  </dl>
                 )}
               </>
             )
@@ -282,7 +285,9 @@ export default async function Portada() {
               {fotos.map(({ titulo, detalle }) => (
                 <li key={titulo} className="w-[80vw] max-w-xl shrink-0 snap-center">
                   <Image
-                    src={`/fotos/${titulo}`}
+                    src={rutaFoto(titulo)}
+                    // Las que se suben desde el panel ya vienen reducidas del servidor
+                    unoptimized={titulo.startsWith("/")}
                     alt={detalle}
                     width={960}
                     height={640}

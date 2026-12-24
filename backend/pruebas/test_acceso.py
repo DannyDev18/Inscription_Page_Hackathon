@@ -57,8 +57,8 @@ def test_quien_pasa_a_organizador_pierde_la_entrada_con_codigo(sistema):
     cliente = sistema.cliente()
     cliente.post("/api/sesion/codigo", json={"correo": "nuevo@uta.edu.ec"})
     codigo = sistema.codigo_de("nuevo@uta.edu.ec")
-    cuenta = {"correo": "nuevo@uta.edu.ec", "nombre": "Nuevo", "rol": "finanzas", "clave": CLAVE}
-    assert sistema.organizador().post("/api/admin/cuentas", json=cuenta).status_code == 204
+    cuenta = {"correo": "nuevo@uta.edu.ec", "nombre": "Nuevo", "rol": "finanzas"}
+    assert sistema.organizador().post("/api/admin/cuentas", json=cuenta).status_code == 201
     datos = {"correo": "nuevo@uta.edu.ec", "codigo": codigo}
     assert cliente.post("/api/sesion/lider", json=datos).status_code == 422
 
@@ -101,11 +101,9 @@ def test_peticiones_de_otro_origen_se_rechazan(sistema, origen):
     assert admin.delete("/api/sesion").status_code == 403
 
 
-def test_cuenta_nueva_debe_cambiar_su_clave(sistema):
-    cuenta = {"correo": "fin@uta.edu.ec", "nombre": "Fin", "rol": "finanzas", "clave": CLAVE}
-    sistema.organizador().post("/api/admin/cuentas", json=cuenta)
-    cliente = sistema.cliente()
-    entrar(cliente, "fin@uta.edu.ec")
+def test_la_clave_inicial_se_cambia_antes_de_usar_el_panel(sistema):
+    cliente = sistema.organizador("finanzas")
+    sistema.sql("update organizadores set debe_cambiar_clave = true where rol = 'finanzas'")
     assert cliente.get("/api/admin/equipos").json()["codigo"] == "cambiar_clave"
     corta = cliente.post("/api/sesion/clave", json={"actual": CLAVE, "nueva": "corta"})
     assert corta.json()["campo"] == "nueva"

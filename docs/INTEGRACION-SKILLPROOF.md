@@ -57,8 +57,8 @@ Las cinco primeras bloquean el trabajo.
 | Fechas | Trabajo |
 |---|---|
 | Hasta el 3 de enero | Permiso, decisiones y contrato de la sección 3 aceptado por ambos |
-| 4 al 15 de enero | Parte A en SkillProof. Textos y reglas publicados antes del 18 |
-| 18 al 24 de enero | Parte B en Hatary, después de cerrar la Fase 4 |
+| 4 al 15 de enero | Parte A en SkillProof. En Hatary, **solo** el paso B1 y la sección de `/uso-de-datos` del paso B7, para publicar textos y reglas antes del 18 |
+| 18 al 24 de enero | Resto de la parte B en Hatary, después de cerrar la Fase 4 |
 | 25 al 29 de enero | Ensayo completo (parte D). **El 29 se decide si se usa o se aplica el plan B** |
 | Desde el 1 de febrero | Solo errores graves |
 | 4 y 5 de febrero | Evento |
@@ -545,7 +545,7 @@ git switch main && git switch -c feat/skillproof
 
 | Archivo | Cambio |
 |---|---|
-| `backend/migraciones/versions/0005_evaluacion.py` | Nuevo: columnas, dos tablas, dos parámetros y un texto |
+| `backend/migraciones/versions/0006_evaluacion.py` | Nuevo: columnas, dos tablas, dos parámetros y un texto |
 | `backend/app/dominio/evaluacion.py` | Nuevo: congelar, enviar, cerrar y consultar |
 | `backend/app/infraestructura/github.py` | Nuevo: lee el último commit público |
 | `backend/app/infraestructura/skillproof.py` | Nuevo: cliente del contrato |
@@ -558,7 +558,7 @@ git switch main && git switch -c feat/skillproof
 
 ### Paso B1. Migración
 
-- [ ] Crea `0005_evaluacion.py` con `revision = "0005"` y `down_revision = "0004"`. Ejecuta el SQL sentencia por sentencia con `exec_driver_sql`, como hace la `0002`:
+- [ ] Crea `0006_evaluacion.py` con `revision = "0006"` y `down_revision = "0005"`. Ejecuta el SQL sentencia por sentencia con `exec_driver_sql`, como hace la `0002`:
 
 ```sql
 alter table entregas
@@ -966,12 +966,12 @@ GITHUB_TOKEN=
 ```
 
 - [ ] `docker-compose.pruebas.yml`: agrega `SKILLPROOF_URL: ""`, `SKILLPROOF_CLAVE: ""` y `GITHUB_TOKEN: ""` a `x-entorno`. Si no, las pruebas de extremo a extremo tomarían los valores reales del `.env`.
-- [ ] `/uso-de-datos`: muestra la sección "Evaluación del código" solo si `datos_evaluacion` está confirmado. Propuesta para que la UTA la apruebe:
+- [ ] **Adelantar, antes del 18 de enero** (necesita la migración del paso B1). `/uso-de-datos`: muestra la sección "Evaluación del código" solo si `datos_evaluacion` está confirmado. Propuesta para que la UTA la apruebe:
 
 > El código que entregas se analiza con SkillProof, un servicio externo que usa inteligencia artificial de Google (Gemini). Le enviamos el código HS del equipo, la dirección del repositorio público y la versión entregada. No le enviamos nombres, correos ni celulares, pero el repositorio puede mostrar los usuarios de GitHub de quienes lo escribieron. La herramienta sugiere notas y avisa si hay código parecido; las decisiones las toma el jurado.
 
 - [ ] Si se publica, cambia también `version_textos` y añade la regla del repositorio público en `reglas`.
-- [ ] Actualiza `ESPECIFICACION.md`: sección 2 (la calificación con IA deja de estar fuera), 3 (SkillProof y GitHub como servicios externos opcionales), 6 (repositorio público y commit congelado), 7 (migración `0005`), 8 (ruta y tareas), 10 (servicios que intervienen), 11 (variables) y 14 (este trabajo como fase propia).
+- [ ] Actualiza `ESPECIFICACION.md`: sección 2 (la calificación con IA deja de estar fuera), 3 (SkillProof y GitHub como servicios externos opcionales), 6 (repositorio público y commit congelado), 7 (migración `0006`), 8 (ruta y tareas), 10 (servicios que intervienen), 11 (variables) y 14 (este trabajo como fase propia).
 
 ### Verificación de la parte B
 

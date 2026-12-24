@@ -1,4 +1,5 @@
-import { type Browser, expect, type Page, test } from "@playwright/test";
+import { type Browser, expect, type Locator, type Page, test } from "@playwright/test";
+import { readFileSync } from "node:fs";
 import { aCampoFecha } from "../src/lib/formato";
 
 const BUZON = process.env.URL_BUZON ?? "http://localhost:3225";
@@ -7,10 +8,7 @@ const CLAVE_INICIAL = "clave inicial de pruebas";
 const CLAVE = "una frase larga para entrar";
 const LIDER = "ana@pruebas.ec";
 const EQUIPO = "Killa Lab";
-const PNG = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
-  "base64",
-);
+const PNG = readFileSync("src/app/opengraph-image.png");
 const PDF = Buffer.from(
   "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n" +
     "3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF",
@@ -18,6 +16,7 @@ const PDF = Buffer.from(
 
 const minutos = (n: number) => aCampoFecha(new Date(Date.now() + n * 60_000).toISOString());
 const DIA = 24 * 60;
+const HOY = minutos(0).slice(0, 10);
 
 /** Espera un correo a esa dirección cuyo asunto coincide y que llegó después de `desde`. */
 async function correo(para: string, asunto: RegExp, desde = 0): Promise<string> {
@@ -52,8 +51,33 @@ async function abrir(navegador: Browser, problemas: string[]): Promise<Page> {
   return pagina;
 }
 
+/** Escribe una fecha («2027-01-19» o «2027-01-19T08:00») en un campo por segmentos. */
+async function escribirFecha(pagina: Page, id: string, valor: string) {
+  const [ano, mes, dia, hora, minuto] = valor.split(/[-T:]/);
+  const partes = { day: dia, month: mes, year: ano, hour: hora, minute: minuto };
+  for (const [tipo, texto] of Object.entries(partes)) {
+    if (!texto) continue;
+    await pagina.locator(`[data-campo="${id}"] [data-type="${tipo}"]`).click();
+    await pagina.keyboard.type(texto);
+  }
+}
+
+/** Pulsa el botón de la ventana de confirmación. */
+const confirmar = (pagina: Page, accion: string) =>
+  pagina.getByRole("alertdialog").getByRole("button", { name: accion, exact: true }).click();
+
+async function elegir(pagina: Page, zona: Page | Locator, etiqueta: string, opcion: string | RegExp) {
+  await zona.getByRole("button", { name: new RegExp(`${etiqueta}$`) }).click();
+  await pagina.getByRole("option", { name: opcion }).click();
+}
+
+const claveNueva = async (pagina: Page) => {
+  await pagina.getByLabel("Contraseña nueva", { exact: true }).fill(CLAVE);
+  await pagina.getByLabel("Repite la contraseña nueva", { exact: true }).fill(CLAVE);
+};
+
 test("un equipo se inscribe, paga, recibe el reto y entrega", async ({ browser }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(300_000);
   const problemas: string[] = [];
   const admin = await abrir(browser, problemas);
   const lider = await abrir(browser, problemas);
@@ -68,16 +92,16 @@ test("un equipo se inscribe, paga, recibe el reto y entrega", async ({ browser }
 
   await test.step("el primer admin entra y debe cambiar su contraseña", async () => {
     await admin.getByLabel("Correo").fill(ADMIN);
-    await admin.getByLabel("Contraseña").fill(CLAVE_INICIAL);
-    await admin.getByRole("button", { name: "Entrar" }).click();
+    await admin.getByLabel("Contraseña", { exact: true }).fill(CLAVE_INICIAL);
+    await admin.getByRole("button", { name: "Entrar", exact: true }).click();
     await expect(admin).toHaveURL(/\/admin\/clave$/);
     await admin.goto("/admin/equipos");
     await expect(admin).toHaveURL(/\/admin\/clave$/);
-    await admin.getByLabel("Contraseña actual").fill(CLAVE_INICIAL);
-    await admin.getByLabel("Contraseña nueva").fill(CLAVE);
-    await admin.getByRole("button", { name: "Guardar" }).click();
-    await expect(admin.getByRole("heading", { name: /^Hola/ })).toBeVisible();
-    await expect(admin.getByText("Las inscripciones no pueden abrir")).toBeVisible();
+    await admin.getByLabel("Contraseña actual", { exact: true }).fill(CLAVE_INICIAL);
+    await claveNueva(admin);
+    await admin.getByRole("button", { name: "Cambiar contraseña" }).click();
+    await expect(admin).toHaveURL(/\/admin$/);
+    await expect(admin.getByRole("navigation", { name: "Secciones" }).first()).toBeVisible();
   });
 
   await test.step("sin fechas no hay inscripción", async () => {
@@ -87,39 +111,67 @@ test("un equipo se inscribe, paga, recibe el reto y entrega", async ({ browser }
     await expect(lider.getByRole("button", { name: "Continuar" })).toHaveCount(0);
   });
 
-  async function guardarFechas(fechas: Record<string, string>) {
-    await admin.goto("/admin/ajustes");
-    for (const [etiqueta, valor] of Object.entries(fechas)) await admin.getByLabel(etiqueta).fill(valor);
-    await admin.getByRole("button", { name: "Guardar fechas y costo" }).click();
-    await expect(admin.getByText("Fechas y costo guardados.")).toBeVisible();
+  async function guardarFechas(fechas: Record<string, string>, campos: Record<string, string> = {}) {
+    await admin.goto("/admin/fechas");
+    for (const [id, valor] of Object.entries(fechas)) await escribirFecha(admin, id, valor);
+    for (const [etiqueta, valor] of Object.entries(campos)) await admin.getByLabel(etiqueta).fill(valor);
+    await admin.getByRole("button", { name: "Guardar cambios" }).click();
+    // Con las inscripciones abiertas pide confirmar
+    const pregunta = admin.getByRole("alertdialog");
+    const listo = admin.getByText("Fechas y costo guardados.");
+    await expect(pregunta.or(listo)).toBeVisible();
+    if (await pregunta.isVisible()) await confirmar(admin, "Guardar cambios");
+    await expect(listo).toBeVisible();
   }
 
-  await test.step("el admin publica fechas, costo y textos", async () => {
-    await guardarFechas({
-      "Apertura de inscripciones": minutos(-DIA),
-      "Cierre de inscripciones": minutos(5 * DIA),
-      "Inicio del evento": minutos(10 * DIA),
-      "Cierre de entregas": minutos(11 * DIA),
-      "Fin del evento": minutos(11 * DIA + 180),
-      "Costo de inscripción": "25",
-      "Mínimo de integrantes": "1",
-      "Máximo de integrantes": "5",
-    });
-    await admin.goto("/admin/contenido");
-    const textos: Record<string, string> = {
-      formas_pago: "Texto de prueba: forma de pago",
-      reglas: "Regla de prueba uno\nRegla de prueba dos",
-      criterios: "Criterio A | 60 %\nCriterio B | 40 %",
-      premios: "Premio de prueba | Detalle de prueba",
-      preguntas: "¿Pregunta de prueba? | Respuesta de prueba",
+  await test.step("el admin publica fechas y costo, y no puede ponerlas en desorden", async () => {
+    await guardarFechas(
+      {
+        inscripcion_abre: minutos(-DIA),
+        inscripcion_cierra: minutos(5 * DIA),
+        inicia: minutos(10 * DIA),
+        entrega_cierra: minutos(11 * DIA),
+        termina: minutos(11 * DIA + 180),
+      },
+      { "Costo en dólares": "25", "Mínimo de personas": "1", "Máximo de personas": "5" },
+    );
+    await admin.reload();
+    await escribirFecha(admin, "inscripcion_cierra", minutos(12 * DIA));
+    await admin.getByRole("button", { name: "Guardar cambios" }).click();
+    await expect(admin.locator("[data-campo=inscripcion_cierra], [data-campo=inicia]").locator("..").getByText(/después|antes/).first()).toBeVisible();
+    await expect(admin.getByText("Fechas y costo guardados.")).toHaveCount(0);
+  });
+
+  await test.step("el admin publica los textos de cada grupo", async () => {
+    const grupos: Record<string, Record<string, string[][]>> = {
+      "Inscripción y pago": { formas_pago: [["Banco de prueba", "Cuenta 0001"]] },
+      "Reglas y premios": {
+        reglas: [["Regla de prueba uno"], ["Regla de prueba dos"]],
+        criterios: [["Criterio A", "60 %"], ["Criterio B", "40 %"]],
+        premios: [["Premio de prueba", "Detalle de prueba"]],
+        preguntas: [["¿Pregunta de prueba?", "Respuesta de prueba"]],
+      },
     };
-    for (const [clave, valor] of Object.entries(textos)) {
-      const formulario = admin.locator("form", { has: admin.locator(`#contenido-${clave}`) });
-      await formulario.locator("textarea").fill(valor);
-      await formulario.getByRole("checkbox").check();
-      await formulario.getByRole("button", { name: "Guardar" }).click();
-      await expect(formulario.getByText("Guardado.")).toBeVisible();
+    for (const [grupo, textos] of Object.entries(grupos)) {
+      await admin.goto("/admin/contenido");
+      await admin.getByRole("navigation", { name: "Grupos de contenido" }).getByRole("link", { name: grupo }).click();
+      await expect(admin).toHaveURL(/grupo=/);
+      for (const [clave, filas] of Object.entries(textos)) {
+        const tarjeta = admin.locator("section", { has: admin.locator(`[id="${clave}"], [id^="${clave}-fila-"], [data-campo="${clave}"]`) }).last();
+        for (const [i, fila] of filas.entries()) {
+          const celdas = tarjeta.locator(`[id="${clave}"], [id^="${clave}-fila-"]`);
+          const ancho = fila.length;
+          if ((await celdas.count()) < (i + 1) * ancho) await tarjeta.getByRole("button", { name: "+ Agregar" }).click();
+          for (const [j, celda] of fila.entries()) await celdas.nth(i * ancho + j).fill(celda);
+        }
+        const visible = tarjeta.getByRole("switch", { name: "Visible en la web" });
+        if (!(await visible.isChecked())) await tarjeta.getByText("Visible en la web").click();
+      }
+      await admin.getByRole("button", { name: "Guardar cambios" }).click();
+      await expect(admin.getByText("Cambios guardados.")).toBeVisible();
     }
+    await lider.goto("/reglas");
+    await expect(lider.getByText("Regla de prueba dos")).toBeVisible();
   });
 
   await test.step("el líder inscribe a su equipo", async () => {
@@ -127,20 +179,29 @@ test("un equipo se inscribe, paga, recibe el reto y entrega", async ({ browser }
     await lider.getByRole("link", { name: "Inscribir a mi equipo" }).first().click();
     await lider.getByRole("button", { name: "Continuar" }).click();
     await expect(lider.getByLabel("Nombre del equipo")).toBeFocused();
+    // Lo que el QA logró inscribir: símbolos en el nombre y nombres de una sola letra
+    await lider.getByLabel("Nombre del equipo").fill("<<<>>>");
+    await lider.getByLabel("Nombre del equipo").blur();
+    await expect(lider.locator("#nombre-error")).toBeVisible();
     await lider.getByLabel("Nombre del equipo").fill(EQUIPO);
-    await lider.getByLabel("Universidad").fill("Universidad Técnica de Ambato");
-    await lider.getByLabel("Semestre").selectOption("5");
+    await lider.getByRole("combobox", { name: "Universidad" }).fill("UTA");
+    await lider.getByRole("option", { name: /Universidad Técnica de Ambato/ }).click();
+    await elegir(lider, lider, "Semestre", "5.º semestre");
     await lider.getByRole("button", { name: "Continuar" }).click();
+    await lider.getByLabel("Líder: correo").fill("ana@gmial.com");
+    await expect(lider.getByRole("button", { name: "ana@gmail.com" })).toBeVisible();
     await lider.getByLabel("Líder: correo").fill(LIDER);
-    await lider.getByLabel("Líder: nombres").fill("Ana María Pérez");
+    await lider.getByLabel("Líder: nombres").fill("A");
     await lider.getByLabel("Líder: número").fill("099 123 4567");
     await lider.getByRole("button", { name: "Agregar integrante" }).click();
     await lider.getByLabel("Integrante 2: nombres").fill("Beto Ruiz Mora");
-
-    // El borrador sobrevive a una recarga
-    await lider.reload();
-    await expect(lider.getByLabel("Nombre del equipo")).toHaveValue(EQUIPO);
     await lider.getByRole("button", { name: "Continuar" }).click();
+    await expect(lider.locator("#lider_nombre-error")).toBeVisible();
+    await lider.getByLabel("Líder: nombres").fill("Ana María Pérez");
+
+    // El borrador sobrevive a una recarga y vuelve al paso donde estaba
+    await lider.reload();
+    await expect(lider.getByText("Recuperamos lo que escribiste")).toBeVisible();
     await expect(lider.getByLabel("Integrante 2: nombres")).toHaveValue("Beto Ruiz Mora");
     await lider.getByRole("button", { name: "Continuar" }).click();
 
@@ -148,6 +209,9 @@ test("un equipo se inscribe, paga, recibe el reto y entrega", async ({ browser }
     await comprobante.setInputFiles({ name: "pesado.png", mimeType: "image/png", buffer: Buffer.alloc(5.1 * 2 ** 20) });
     await lider.getByRole("button", { name: "Continuar" }).click();
     await expect(lider.getByRole("heading", { name: "3. El pago" })).toBeVisible();
+    await expect(lider.locator("#numero-error")).toBeVisible();
+    await lider.getByLabel("Número de comprobante").fill("PRUEBA-001");
+    await escribirFecha(lider, "fecha_pago", HOY);
     await comprobante.setInputFiles({ name: "pago.png", mimeType: "image/png", buffer: PNG });
     await lider.getByRole("button", { name: "Continuar" }).click();
 
@@ -164,12 +228,12 @@ test("un equipo se inscribe, paga, recibe el reto y entrega", async ({ browser }
   });
 
   async function abrirEquipo() {
-    await admin.goto("/admin/equipos?estado=en_revision");
-    await admin.getByRole("link", { name: EQUIPO }).click();
+    await admin.goto("/admin/pagos");
+    await admin.getByRole("link", { name: EQUIPO }).first().click();
     await expect(admin.getByRole("heading", { name: EQUIPO })).toBeVisible();
   }
 
-  await test.step("finanzas rechaza con un motivo", async () => {
+  await test.step("se rechaza el pago con un motivo", async () => {
     await abrirEquipo();
     const imagen = admin.getByRole("img", { name: `Comprobante de ${EQUIPO}` });
     await expect.poll(() => imagen.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
@@ -185,6 +249,8 @@ test("un equipo se inscribe, paga, recibe el reto y entrega", async ({ browser }
     await expect(lider.getByText("No pudimos aprobar tu pago: Monto incorrecto")).toBeVisible();
     const comprobante = lider.getByLabel("Comprobante de pago");
     const enviar = lider.getByRole("button", { name: "Enviar comprobante" });
+    await lider.getByLabel("Número de comprobante").fill("PRUEBA-002");
+    await escribirFecha(lider, "fecha_pago", HOY);
     // Un programa con nombre de imagen: el navegador lo deja pasar, el servidor no
     await comprobante.setInputFiles({ name: "pago.png", mimeType: "image/png", buffer: Buffer.from("MZ\x90\0programa") });
     await enviar.click();
@@ -193,10 +259,12 @@ test("un equipo se inscribe, paga, recibe el reto y entrega", async ({ browser }
     const pesado = await lider.request.post("/api/equipo/comprobante", {
       headers: { Origin: new URL(lider.url()).origin },
       multipart: {
+        numero: "PRUEBA-002",
+        fecha_pago: HOY,
         archivo: {
           name: "pago.png",
           mimeType: "image/png",
-          buffer: Buffer.concat([PNG.subarray(0, 8), Buffer.alloc(5.1 * 2 ** 20)]),
+          buffer: Buffer.concat([PNG, Buffer.alloc(5.1 * 2 ** 20)]),
         },
       },
     });
@@ -216,6 +284,7 @@ test("un equipo se inscribe, paga, recibe el reto y entrega", async ({ browser }
     await admin.getByRole("button", { name: "Ver PDF" }).click();
     await expect(admin.getByTitle("Comprobante en PDF")).toBeVisible();
     await admin.getByRole("button", { name: "Aprobar pago" }).click();
+    await confirmar(admin, "Aprobar pago");
     await expect(admin.getByText("No quedan pagos por revisar.")).toBeVisible();
     await correo(LIDER, /está dentro/);
     await lider.goto("/equipo");
@@ -224,9 +293,11 @@ test("un equipo se inscribe, paga, recibe el reto y entrega", async ({ browser }
 
   await test.step("un aviso llega al panel del líder", async () => {
     await admin.goto("/admin/avisos");
+    await admin.getByRole("button", { name: "+ Nuevo aviso" }).first().click();
     await admin.getByLabel("Título").fill("Aviso de prueba");
     await admin.getByLabel("Contenido").fill("Texto del aviso");
-    await admin.getByRole("button", { name: "Publicar" }).click();
+    await admin.getByRole("button", { name: "Publicar…" }).click();
+    await confirmar(admin, "Publicar");
     await expect(admin.getByText("Aviso publicado.")).toBeVisible();
     await lider.reload();
     await expect(lider.getByRole("heading", { name: "Aviso de prueba" })).toBeVisible();
@@ -235,27 +306,33 @@ test("un equipo se inscribe, paga, recibe el reto y entrega", async ({ browser }
   await test.step("el reto no se ve hasta que se libera", async () => {
     await admin.goto("/admin/reto");
     await admin.getByLabel("Título").fill("Reto secreto");
-    await admin.getByLabel("Descripción del reto").fill("Construyan algo útil");
-    await admin.getByRole("button", { name: "Guardar borrador" }).click();
+    await admin.getByLabel("Texto del reto").fill("Construyan algo útil");
+    await admin.getByRole("button", { name: "Guardar cambios" }).click();
     await expect(admin.getByText("Reto guardado.")).toBeVisible();
+    await admin.getByLabel("Archivo nuevo").setInputFiles({ name: "bases.pdf", mimeType: "application/pdf", buffer: PDF });
+    await admin.getByRole("button", { name: "Subir archivo" }).click();
+    await expect(admin.getByText("Archivo subido.")).toBeVisible();
     await lider.goto("/equipo/reto");
     await expect(lider.getByRole("heading", { name: "El reto" })).toBeVisible();
     expect(await lider.content()).not.toContain("Reto secreto");
 
     await guardarFechas({
-      "Cierre de inscripciones": minutos(-30),
-      "Inicio del evento": minutos(-10),
-      "Cierre de entregas": minutos(120),
-      "Fin del evento": minutos(180),
+      inscripcion_cierra: minutos(-30),
+      inicia: minutos(-10),
+      entrega_cierra: minutos(120),
+      termina: minutos(180),
     });
     await lider.reload();
     expect(await lider.content()).not.toContain("Reto secreto");
     await admin.goto("/admin/reto");
-    await admin.getByRole("button", { name: "Liberar reto" }).click();
-    await admin.getByRole("button", { name: "Confirmar liberación" }).click();
-    await expect(admin.getByText("Reto liberado.")).toBeVisible();
+    await admin.getByRole("button", { name: "Publicar reto para los equipos" }).click();
+    await confirmar(admin, "Publicar reto");
+    await expect(admin.getByText(/^Reto publicado\./)).toBeVisible();
     await lider.reload();
     await expect(lider.getByRole("heading", { name: "Reto secreto" })).toBeVisible();
+    const descarga = lider.waitForEvent("download");
+    await lider.getByRole("link", { name: /bases\.pdf/ }).click();
+    expect((await descarga).suggestedFilename()).toBe("bases.pdf");
     await correo(LIDER, /reto ya está disponible/);
   });
 
@@ -272,43 +349,97 @@ test("un equipo se inscribe, paga, recibe el reto y entrega", async ({ browser }
     await expect(lider.getByText(/^Versión 1/)).toBeVisible();
 
     await admin.goto("/admin/entregas");
+    await admin.getByRole("button", { name: /^Revisar/ }).first().click();
     await admin.getByLabel("Notas").fill("Revisada en la prueba");
     await admin.getByRole("checkbox", { name: "Revisada" }).check();
     await admin.getByRole("button", { name: "Guardar revisión" }).click();
-    await expect(admin.getByText("Revisión guardada.")).toBeVisible();
+    await expect(admin.getByText(`Revisión de ${EQUIPO} guardada.`)).toBeVisible();
   });
 
-  await test.step("un rol creado en el panel solo ve lo suyo y pide código", async () => {
-    await admin.goto("/admin/cuentas");
-    await admin.getByLabel("Identificador", { exact: true }).fill("mesa");
-    const nuevoRol = admin.locator("form", { has: admin.locator("#nuevo-rol-id") });
-    await nuevoRol.getByLabel("Nombre del rol").fill("Mesa de ayuda");
-    await nuevoRol.getByLabel("Ver equipos, su contacto").check();
-    await nuevoRol.getByLabel("Pedir un código por correo").check();
-    await nuevoRol.getByRole("button", { name: "Crear rol" }).click();
-    const cuenta = admin.locator("form", { has: admin.locator("#nueva-cuenta-correo") });
-    await cuenta.getByLabel("Rol").selectOption("mesa");
-    await cuenta.getByLabel("Correo").fill("mesa@pruebas.ec");
-    await cuenta.getByLabel("Nombre").fill("Mesa Uno");
-    await cuenta.getByLabel("Contraseña temporal").fill(CLAVE_INICIAL);
-    await cuenta.getByRole("button", { name: "Crear cuenta" }).click();
-    await expect(admin.getByText("Cuenta creada.")).toBeVisible();
+  await test.step("cerrado el plazo no se acepta otra entrega", async () => {
+    await guardarFechas({ entrega_cierra: minutos(-1) });
+    const tarde = await lider.request.post("/api/equipo/entregas", {
+      headers: { Origin: new URL(lider.url()).origin },
+      multipart: { repositorio_url: "https://github.com/killa/tarde", presentacion_url: "https://ejemplo.com/tarde" },
+    });
+    expect(tarde.status()).toBe(409);
+    await lider.goto("/equipo/entrega");
+    await expect(lider.getByRole("button", { name: "Entregar" })).toHaveCount(0);
+  });
 
-    const mesa = await abrir(browser, problemas);
-    await mesa.goto("/panel-de-pruebas");
-    await mesa.getByLabel("Correo").fill("mesa@pruebas.ec");
-    await mesa.getByLabel("Contraseña").fill(CLAVE_INICIAL);
+  /** Crea una cuenta y abre la invitación que llega por correo. */
+  async function invitar(nombre: string, direccion: string, rol: string) {
+    await admin.goto("/admin/cuentas");
+    await admin.getByRole("button", { name: "+ Nueva cuenta" }).click();
+    const ventana = admin.getByRole("dialog");
+    await ventana.getByLabel("Nombre").fill(nombre);
+    await ventana.getByLabel("Correo").fill(direccion);
+    await elegir(admin, ventana, "Rol", rol);
+    await admin.getByRole("button", { name: "Crear cuenta" }).click();
+    await expect(admin.getByText(/^Invitamos a/)).toBeVisible();
+    const enlace = /\S+(\/cuenta\/clave#\S+)/.exec(await correo(direccion, /Crea tu contraseña/))![1];
+    const persona = await abrir(browser, problemas);
+    await persona.goto(enlace);
+    await claveNueva(persona);
+    await persona.getByRole("button", { name: "Guardar y entrar" }).click();
+    await expect(persona).toHaveURL(/\/admin$/);
+    return { persona, enlace };
+  }
+  const secciones = (pagina: Page) => pagina.getByRole("navigation", { name: "Secciones" }).first().getByRole("link");
+
+  await test.step("un rol creado en el panel solo ve lo suyo y pide código", async () => {
+    await admin.goto("/admin/roles/nuevo");
+    await admin.getByLabel("Nombre del rol").fill("Mesa de ayuda");
+    await admin.getByRole("checkbox", { name: "Ver los equipos y su contacto" }).check();
+    await admin.getByText("Pedir un código por correo al entrar").click();
+    await admin.getByRole("button", { name: "Guardar cambios" }).click();
+    await expect(admin).toHaveURL(/\/admin\/roles/);
+    const { persona: mesa, enlace } = await invitar("Mesa Uno", "mesa@pruebas.ec", "Mesa de ayuda");
+    await expect(secciones(mesa)).toHaveText(["Resumen", "Equipos"]);
+    for (const ajena of ["cuentas", "contenido", "pagos", "auditoria"]) {
+      await mesa.goto(`/admin/${ajena}`);
+      await expect(mesa, ajena).not.toHaveURL(new RegExp(ajena));
+    }
+    for (const ruta of ["cuentas", "contenido", "auditoria"]) {
+      expect((await mesa.request.get(`/api/admin/${ruta}`)).status(), ruta).toBe(403);
+    }
+
+    // El enlace sirve una vez, y después se entra con la contraseña y el código
+    const otra = await abrir(browser, problemas);
+    await otra.goto(enlace);
+    await expect(otra.getByText("Pide otro desde")).toBeVisible();
+    await otra.goto("/panel-de-pruebas");
+    await otra.getByLabel("Correo").fill("mesa@pruebas.ec");
+    await otra.getByLabel("Contraseña", { exact: true }).fill(CLAVE);
     const desde = Date.now() - 1000;
-    await mesa.getByRole("button", { name: "Entrar" }).click();
-    await mesa.getByLabel("Código").fill(await codigo("mesa@pruebas.ec", desde));
-    await mesa.getByRole("button", { name: "Entrar" }).click();
-    await mesa.getByLabel("Contraseña actual").fill(CLAVE_INICIAL);
-    await mesa.getByLabel("Contraseña nueva").fill(CLAVE);
-    await mesa.getByRole("button", { name: "Guardar" }).click();
-    await expect(mesa.getByRole("navigation", { name: "Secciones" }).getByRole("link")).toHaveText(["Equipos"]);
-    await mesa.goto("/admin/cuentas");
-    await expect(mesa).toHaveURL(/\/admin$/);
-    expect((await mesa.request.get("/api/admin/cuentas")).status()).toBe(403);
+    await otra.getByRole("button", { name: "Entrar", exact: true }).click();
+    await otra.getByLabel("Código").fill(await codigo("mesa@pruebas.ec", desde));
+    await otra.getByRole("button", { name: "Entrar", exact: true }).click();
+    await expect(otra).toHaveURL(/\/admin$/);
+
+    // Al desactivar la cuenta se cierran sus sesiones
+    await admin.goto("/admin/cuentas");
+    await admin.getByRole("button", { name: "Acciones de Mesa Uno" }).click();
+    await admin.getByRole("menuitem", { name: /^Desactivar/ }).click();
+    await confirmar(admin, "Desactivar");
+    await expect.poll(async () => (await mesa.request.get("/api/admin/equipos")).status()).toBe(401);
+  });
+
+  await test.step("Finanzas y Organizador no entran a lo ajeno", async () => {
+    const { persona: finanzas } = await invitar("Fina Uno", "finanzas@pruebas.ec", "Finanzas");
+    await finanzas.goto("/admin/pagos");
+    await expect(finanzas.getByRole("heading", { name: "Pagos por revisar" })).toBeVisible();
+    const { persona: organiza } = await invitar("Orga Uno", "organiza@pruebas.ec", "Organizador");
+    await organiza.goto("/admin/avisos");
+    await expect(organiza.getByRole("heading", { name: "Avisos", exact: true })).toBeVisible();
+    for (const persona of [finanzas, organiza]) {
+      for (const ruta of ["cuentas", "auditoria"]) {
+        await persona.goto(`/admin/${ruta}`);
+        await expect(persona).not.toHaveURL(new RegExp(ruta));
+        expect((await persona.request.get(`/api/admin/${ruta}`)).status()).toBe(403);
+      }
+    }
+    expect((await organiza.request.get("/api/admin/parametros")).status()).toBe(403);
   });
 
   await test.step("salir cierra la sesión", async () => {
@@ -320,10 +451,10 @@ test("un equipo se inscribe, paga, recibe el reto y entrega", async ({ browser }
 
   // Se dejan abiertas las inscripciones para revisar las páginas
   await guardarFechas({
-    "Fin del evento": minutos(11 * DIA + 180),
-    "Cierre de entregas": minutos(11 * DIA),
-    "Inicio del evento": minutos(10 * DIA),
-    "Cierre de inscripciones": minutos(5 * DIA),
+    termina: minutos(11 * DIA + 180),
+    entrega_cierra: minutos(11 * DIA),
+    inicia: minutos(10 * DIA),
+    inscripcion_cierra: minutos(5 * DIA),
   });
   expect(problemas).toEqual([]);
 });

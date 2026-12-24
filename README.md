@@ -27,11 +27,12 @@ docker compose -f docker-compose.dokploy.yml -f docker-compose.dev.yml exec hata
 ## Primeros pasos en el panel
 
 1. Con `ADMIN_CORREO` y `ADMIN_CLAVE_INICIAL` en el entorno, el primer arranque crea la cuenta Admin. Entra por `/<RUTA_PANEL>` (la dirección secreta de tu `.env`; `/admin` solo responde después de pasar por ella) y cambia la contraseña; después borra esas dos variables.
-2. En **Ajustes**, guarda las fechas, el costo y el tamaño de los equipos. Sin eso, las inscripciones no abren.
-3. En **Textos**, completa y confirma lo que se publica: formas de pago, reglas, uso de los datos, contacto. Lo que no esté confirmado no aparece.
-4. En **Cuentas**, crea una cuenta por persona y ajusta los permisos de cada rol. Cuando el correo esté probado, activa el código por correo para Admin y Finanzas.
+2. En **Fechas y costo**, guarda las fechas, el costo y el tamaño de los equipos. Sin eso, las inscripciones no abren.
+3. En **Contenido**, completa lo que se publica y márcalo como «Visible en la web»: datos para pagar, reglas, uso de los datos, contacto. **Resumen** dice qué falta. Un texto que todavía dice «ejemplo» no se puede publicar.
+4. En **Cuentas**, invita a cada persona: le llega un enlace de un solo uso para crear su contraseña. Si el servidor todavía no ha enviado ningún correo, el panel muestra ese enlace para que se lo entregues.
+5. En **Roles**, ajusta los permisos. Cuando el correo esté probado, activa el código por correo para Admin y Finanzas.
 
-Las fotos van en `frontend/public/fotos/`. En el texto "fotos" se escribe una por línea: `archivo.jpg | descripción`.
+Las fotos se suben desde **Contenido** (JPG o PNG de hasta 5 MB) y se guardan con los demás archivos. Las que ya estaban en `frontend/public/fotos/` siguen funcionando.
 
 ## Comprobar los cambios
 

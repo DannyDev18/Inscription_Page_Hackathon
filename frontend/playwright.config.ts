@@ -10,6 +10,7 @@ export default defineConfig({
     // Otra zona a propósito: las horas del evento siempre van en hora de Ecuador
     timezoneId: "Europe/Madrid",
     trace: "retain-on-failure",
+    actionTimeout: 15_000,
     // El Chromium completo usa la tarjeta gráfica. Sin ella, la portada se prueba en su versión sencilla
     channel: "chromium",
     launchOptions: { args: ["--enable-gpu"] },

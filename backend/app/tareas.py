@@ -8,7 +8,8 @@ from threading import Event
 from time import monotonic
 
 from app.ajustes import Ajustes, ConfiguracionInvalida, obtener_ajustes
-from app.dominio.mensajes import enviar_siguiente, limpiar_vencidos, recordar_pendientes
+from app.dominio.entrega import liberar_a_la_hora
+from app.dominio.mensajes import enviar_siguiente, limpiar_vencidos, publicar_programados, recordar_pendientes
 from app.infraestructura.archivos import Volumen
 from app.infraestructura.base import crear_motor
 from app.infraestructura.correo import CarteroSmtp
@@ -80,6 +81,8 @@ def crear_tareas(ajustes: Ajustes, detener: Event) -> tuple[Tarea, ...]:
 
     return (
         enviar_correos,
+        cada_minuto(lambda: liberar_a_la_hora(crear_recursos())),
+        cada_minuto(lambda: publicar_programados(crear_recursos())),
         cada_minuto(lambda: recordar_pendientes(crear_recursos())),
         cada_minuto(lambda: limpiar_vencidos(crear_recursos())),
         cada_minuto(volumen.limpiar_temporales),

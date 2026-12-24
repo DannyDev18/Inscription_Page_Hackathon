@@ -1,7 +1,7 @@
 """Esquemas Pydantic de entrada y salida de la API."""
 
-from datetime import datetime
-from typing import Literal
+from datetime import date, datetime
+from typing import Any, Literal
 
 from pydantic import AwareDatetime, BaseModel, Field
 
@@ -71,12 +71,38 @@ class CambiarClave(BaseModel):
     nueva: str = Field(max_length=200)
 
 
+class CorreoCuenta(BaseModel):
+    correo: str = Field(max_length=300)
+
+
+class NombrePropio(BaseModel):
+    nombre: str = Field(max_length=300)
+
+
+class EnlaceClave(BaseModel):
+    enlace: str = Field(max_length=200)
+
+
+class CrearClave(EnlaceClave):
+    clave: str = Field(max_length=200)
+
+
+class DatosEnlace(BaseModel):
+    nombre: str
+    correo: str
+    clave_minimo: int
+
+
 class SesionActual(BaseModel):
     tipo: Literal["lider", "organizador"]
     correo: str
     nombre: str | None = None
     rol: str | None = None
+    rol_nombre: str | None = None
     debe_cambiar_clave: bool = False
+    clave_minimo: int | None = Field(
+        default=None, description="Largo de la contraseña, solo para organizadores"
+    )
     permisos: list[str] = []
 
 
@@ -124,9 +150,26 @@ class AvisoPublico(BaseModel):
     publicado_en: datetime
 
 
-class RetoPublico(BaseModel):
+class Enlace(BaseModel):
+    nombre: str = Field(max_length=300)
+    url: str = Field(max_length=600)
+
+
+class ArchivoReto(BaseModel):
+    id: str
+    nombre: str
+    tipo_mime: str
+    tamano_bytes: int
+
+
+class RetoBase(BaseModel):
     titulo: str
     cuerpo: str
+    enlaces: list[Enlace]
+    archivos: list[ArchivoReto]
+
+
+class RetoPublico(RetoBase):
     liberado_en: datetime
 
 
@@ -152,6 +195,8 @@ class EquipoEnLista(EquipoBase):
 class ListaEquipos(BaseModel):
     totales: dict[str, int]
     equipos: list[EquipoEnLista]
+    encontrados: int
+    por_pagina: int
 
 
 class ComprobanteAdmin(BaseModel):
@@ -164,6 +209,9 @@ class ComprobanteAdmin(BaseModel):
     revisado_en: datetime | None
     revisado_por: str | None
     repetido_en: list[str]
+    numero: str | None
+    fecha_pago: date | None
+    numero_repetido_en: list[str]
 
 
 class Movimiento(BaseModel):
@@ -181,11 +229,18 @@ class CorreoAdmin(BaseModel):
     proximo_intento: datetime
 
 
+class Aceptacion(BaseModel):
+    version: str
+    aceptado_en: datetime
+
+
 class DetalleEquipo(EquipoBase):
     integrantes: list[str]
     comprobantes: list[ComprobanteAdmin]
     historial: list[Movimiento]
     correos: list[CorreoAdmin]
+    aceptacion: Aceptacion | None
+    motivos_rechazo: list[str]
 
 
 class Motivo(BaseModel):
@@ -202,6 +257,7 @@ class EntradaAviso(BaseModel):
     solo_confirmados: bool = False
     publicar: bool = False
     enviar_correo: bool = False
+    programado_para: AwareDatetime | None = None
 
 
 class AvisoAdmin(BaseModel):
@@ -210,18 +266,34 @@ class AvisoAdmin(BaseModel):
     cuerpo: str
     solo_confirmados: bool
     publicado_en: datetime | None
+    programado_para: datetime | None
+    enviar_correo: bool
     autor: str
+
+
+class Alcance(BaseModel):
+    """Cuántos equipos leerán el aviso; cada uno recibe un solo correo, en el del líder."""
+
+    todos: int
+    confirmados: int
 
 
 class EntradaReto(BaseModel):
     titulo: str = Field(max_length=500)
     cuerpo: str = Field(max_length=100_000)
+    enlaces: list[Enlace] = Field(default=[], max_length=50)
+    automatico: bool = False
+
+
+class RetoGuardado(RetoBase):
+    liberado_en: datetime | None
+    automatico: bool
 
 
 class RetoAdmin(BaseModel):
-    titulo: str
-    cuerpo: str
-    liberado_en: datetime | None
+    inicia: datetime | None
+    confirmados: int
+    reto: RetoGuardado | None
 
 
 class EntregaAdmin(Entrega):
@@ -237,39 +309,65 @@ class RevisarEntrega(BaseModel):
     revisada: bool = True
 
 
+class EquipoSinEntrega(BaseModel):
+    equipo_id: str
+    equipo: str
+    codigo: str
+
+
+class ResumenEntregas(BaseModel):
+    ahora: datetime
+    inicia: datetime | None
+    entrega_cierra: datetime | None
+    confirmados: int
+    faltan: list[EquipoSinEntrega]
+
+
+class Recordados(BaseModel):
+    equipos: int
+
+
 class Cuenta(BaseModel):
     id: str
     correo: str
     nombre: str
-    rol: str = Field(max_length=30)
+    rol: str
     activo: bool
-    debe_cambiar_clave: bool
+    pendiente: bool = Field(description="Todavía no crea su contraseña")
     creado_en: datetime
+    ultimo_acceso: datetime | None
 
 
 class NuevaCuenta(BaseModel):
     correo: str = Field(max_length=300)
     nombre: str = Field(max_length=300)
     rol: str = Field(max_length=30)
-    clave: str = Field(max_length=200)
+
+
+class Invitacion(BaseModel):
+    enlace: str | None = Field(description="Solo mientras el servidor no haya enviado ningún correo")
 
 
 class CambiosCuenta(BaseModel):
-    rol: str | None = None
+    nombre: str | None = Field(default=None, max_length=300)
+    rol: str | None = Field(default=None, max_length=30)
     activo: bool | None = None
-    clave: str | None = Field(default=None, max_length=200)
 
 
 class Rol(BaseModel):
     id: str
     nombre: str
     segundo_factor: bool
+    protegido: bool
+    cuentas: int
     permisos: list[str]
 
 
 class Permiso(BaseModel):
     id: str
     descripcion: str
+    grupo: str
+    requiere: str | None
 
 
 class ListaRoles(BaseModel):
@@ -283,17 +381,44 @@ class EntradaRol(BaseModel):
     permisos: list[str] = Field(max_length=50)
 
 
+class RolCreado(BaseModel):
+    id: str
+
+
 class Contenido(BaseModel):
     clave: str
     etiqueta: str
-    formato: Literal["texto", "lista", "pares"]
+    formato: Literal["texto", "lista", "pares", "imagen", "fotos"]
     valor: str
     confirmado: bool
+    grupo: str
+    publico: bool
+    maximo: int
+    ayuda: str
+    columnas: list[str]
+    de_ejemplo: bool = Field(description="Se ve en la web y todavía dice «ejemplo»")
+
+
+class TextoNuevo(BaseModel):
+    clave: str = Field(max_length=60)
+    valor: str = Field(max_length=20_000)
+    confirmado: bool = False
 
 
 class EntradaContenido(BaseModel):
-    valor: str = Field(max_length=20_000)
-    confirmado: bool = False
+    textos: list[TextoNuevo] = Field(max_length=60)
+
+
+class VersionTexto(BaseModel):
+    id: int
+    valor: str
+    confirmado: bool
+    creado_en: datetime = Field(description="Cuándo dejó de estar vigente")
+    quien: str | None
+
+
+class ImagenSubida(BaseModel):
+    ruta: str
 
 
 class Parametro(BaseModel):
@@ -302,7 +427,37 @@ class Parametro(BaseModel):
     minimo: int
     maximo: int
     descripcion: str
+    unidad: str
+    grupo: str
 
 
-class EntradaParametro(BaseModel):
-    valor: int
+class EntradaParametros(BaseModel):
+    valores: dict[str, int] = Field(max_length=60)
+
+
+class Cambio(BaseModel):
+    id: int
+    accion: str
+    entidad: str
+    sobre: str | None
+    quien: str | None
+    detalle: dict[str, Any]
+    creado_en: datetime
+
+
+class ListaCambios(BaseModel):
+    movimientos: list[Cambio]
+    encontrados: int
+    por_pagina: int
+
+
+class ResumenAdmin(BaseModel):
+    """Lo que la persona no puede ver llega vacío."""
+
+    totales: dict[str, int] | None
+    entregas: int | None
+    textos_pendientes: int
+    textos_de_ejemplo: list[str]
+    roles_sin_codigo: list[str]
+    correos_probados: bool
+    movimientos: list[Cambio]
