@@ -18,7 +18,7 @@ export function Menu(props: Props) {
         <Contenido {...props} />
       </div>
       <header className="sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-brillo/40 bg-marino px-5 py-2 lg:hidden">
-        <Link href="/admin" className="font-titulo inline-flex min-h-11 items-center text-xl uppercase">
+        <Link href="/admin" className="font-titulo inline-flex min-h-11 items-center text-xl">
           Administración
         </Link>
         <Boton tono="claro" aria-expanded={abierto} onClick={() => setAbierto(true)}>
@@ -41,7 +41,7 @@ function Contenido({ grupos, persona, alElegir }: Props & { alElegir?: () => voi
   const enSeccion = (ruta: string) => (ruta === "/admin" ? actual === ruta : actual === ruta || actual.startsWith(`${ruta}/`));
   return (
     <div className="flex h-full flex-col px-3 pt-4 pb-2">
-      <Link href="/admin" onClick={alElegir} className="font-titulo mb-4 px-3 text-xl uppercase">
+      <Link href="/admin" onClick={alElegir} className="font-titulo mb-4 px-3 text-xl">
         Administración
       </Link>
       <nav aria-label="Secciones" className="min-h-0 grow space-y-5 overflow-y-auto">

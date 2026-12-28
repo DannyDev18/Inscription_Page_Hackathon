@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Uso de los datos" };
 
 export default async function UsoDeDatos() {
   const textos = (await leerEvento())?.textos ?? {};
-  const { datos_responsable: responsable, datos_base_legal: base, datos_plazo: plazo } = textos;
+  const { datos_responsable: responsable, datos_base_legal: base, datos_plazo: plazo, datos_evaluacion: evaluacion } = textos;
   const porConfirmar = "La organización todavía no lo publica.";
 
   const secciones: [string, React.ReactNode][] = [
@@ -23,6 +23,7 @@ export default async function UsoDeDatos() {
       "Quién los ve",
       "Las personas de la organización, según su función. Los comprobantes solo los ven quienes revisan pagos. Intervienen el servidor donde se aloja la página, Cloudflare, por donde pasa el tráfico, y el proveedor que envía los correos.",
     ],
+    ...(evaluacion ? ([["Evaluación del código", evaluacion]] as [string, React.ReactNode][]) : []),
     ["Si no los entregas o son incorrectos", "No podremos inscribir a tu equipo, confirmar el pago o avisarte de los cambios."],
     [
       "Tus derechos",

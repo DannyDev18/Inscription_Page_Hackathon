@@ -108,6 +108,27 @@ test("al salir de la portada no quedan el lienzo ni el scroll suave", async ({ p
   await expect(page.locator("html")).not.toHaveClass(/lenis/);
 });
 
+test("el fondo de la segunda edición se pausa y el video se abre y se detiene al cerrar", async ({ page }) => {
+  await page.goto("/", { waitUntil: "networkidle" });
+  const zona = page.locator("#edicion");
+  const fondo = zona.locator("[data-marco] video");
+  const quieto = () => fondo.evaluate((video: HTMLVideoElement) => video.paused);
+  expect(await quieto()).toBe(true);
+  await zona.getByRole("button", { name: "Ver el video" }).scrollIntoViewIfNeeded();
+  await expect.poll(quieto).toBe(false);
+  await zona.getByRole("button", { name: "Pausar el fondo" }).click();
+  await expect.poll(quieto).toBe(true);
+
+  await expect(page.locator("dialog video")).toHaveCount(0);
+  await zona.getByRole("button", { name: "Ver el video" }).click();
+  const ventana = page.getByRole("dialog", { name: /^Video: / });
+  await expect(ventana.locator("video")).toBeInViewport({ ratio: 0.99 });
+  await expect.poll(() => ventana.locator("video").evaluate((video: HTMLVideoElement) => video.currentTime)).toBeGreaterThan(0);
+  await ventana.getByRole("button", { name: "Cerrar" }).click();
+  await expect(page.locator("dialog video")).toHaveCount(0);
+  await expect(zona.getByRole("button", { name: "Ver el video" })).toBeFocused();
+});
+
 test("el marcador del mapa abre y cierra la tarjeta con el teclado y con el mouse", async ({ page }) => {
   // Un mapa mínimo: la prueba no depende de internet
   await page.route("https://tiles.openfreemap.org/**", (ruta) =>

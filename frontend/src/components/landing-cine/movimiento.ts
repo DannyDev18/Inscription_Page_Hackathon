@@ -23,11 +23,14 @@ function hayWebGL() {
   return webgl;
 }
 
-/** Si este equipo puede y quiere ver la versión en 3D. */
-export function conCine() {
+/** Si la persona acepta movimiento y no está ahorrando datos. */
+export function conMovimiento() {
   const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
-  return matchMedia(CON_MOVIMIENTO).matches && !connection?.saveData && hayWebGL();
+  return matchMedia(CON_MOVIMIENTO).matches && !connection?.saveData;
 }
+
+/** Si además este equipo puede con la versión en 3D. */
+export const conCine = () => conMovimiento() && hayWebGL();
 
 /** Prepara las animaciones de una escena: con recorrido fijo, o con entradas sencillas. */
 export function animar({ amplia, sencilla }: { amplia: () => void; sencilla: () => void }) {

@@ -126,13 +126,13 @@ function Luces({ sencillo }: { sencillo: boolean }) {
       >
         <orthographicCamera attach="shadow-camera" args={[-13, 13, 11, -11, 1, 40]} />
       </directionalLight>
-      <directionalLight ref={contra} position={[9, 5, -12]} intensity={0} color="#aab4ff" />
+      <directionalLight ref={contra} position={[9, 5, -12]} intensity={0} color="#d9c2ff" />
       <spotLight ref={foco} position={[0, 15, 3]} angle={0.5} penumbra={0.8} intensity={0} color="#ffe2ad" />
       <pointLight ref={rasante} position={[-8, 1.5, 1]} color={COLORES.brillo} distance={9} intensity={0} />
       <Environment resolution={sencillo ? 64 : 128} frames={1}>
         <Lightformer form="rect" intensity={2.2} color="#ffffff" position={[-5, 7, 5]} scale={[9, 3, 1]} target={[0, 0, 0]} />
-        <Lightformer form="rect" intensity={3} color="#7c89ff" position={[7, 3, -8]} scale={[10, 2, 1]} target={[0, 0, 0]} />
-        <Lightformer form="rect" intensity={0.8} color="#2832ae" position={[0, -5, 0]} scale={[12, 12, 1]} target={[0, 0, 0]} />
+        <Lightformer form="rect" intensity={3} color={COLORES.brillo} position={[7, 3, -8]} scale={[10, 2, 1]} target={[0, 0, 0]} />
+        <Lightformer form="rect" intensity={0.8} color={COLORES.indigo} position={[0, -5, 0]} scale={[12, 12, 1]} target={[0, 0, 0]} />
       </Environment>
     </>
   );
@@ -214,7 +214,7 @@ export default function Lienzo({ sencillo }: { sencillo: boolean }) {
     let sigue = true;
     // Las letras de las teclas usan la fuente de la página: hay que tenerla antes de dibujarlas
     const fuente = getComputedStyle(document.body).fontFamily;
-    void document.fonts.load(`600 88px ${fuente}`).finally(() => sigue && setFamilia(fuente));
+    void document.fonts.load(`800 88px ${fuente}`).finally(() => sigue && setFamilia(fuente));
     const cambio = () => setOculta(document.hidden);
     document.addEventListener("visibilitychange", cambio);
     return () => {
@@ -223,12 +223,12 @@ export default function Lienzo({ sencillo }: { sencillo: boolean }) {
     };
   }, []);
 
-  // El mapa de la sede cubre toda la pantalla: dibujar detrás solo le quita fluidez
+  // El video y el mapa de la sede cubren toda la pantalla: dibujar detrás solo les quita fluidez
   useEffect(() => {
-    const tapa = document.querySelector("[data-tapa]");
-    if (!tapa) return;
-    const guia = ScrollTrigger.create({ trigger: tapa, start: "top top", end: "bottom bottom", onToggle: ({ isActive }) => setTapado(isActive) });
-    return () => guia.kill();
+    const guias = [...document.querySelectorAll("[data-cubre]")].map((trigger) =>
+      ScrollTrigger.create({ trigger, start: "top top", end: "bottom bottom", onToggle: ({ isActive }) => setTapado(isActive) }),
+    );
+    return () => guias.forEach((guia) => guia.kill());
   }, []);
 
   if (!familia) return null;

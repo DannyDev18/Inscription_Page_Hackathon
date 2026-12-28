@@ -1,4 +1,4 @@
-# Portada cinematográfica en 3D: prompt adaptado a Hatary Shunko Innovation
+# Portada cinematográfica en 3D: prompt adaptado a Hatari Shunku Innovation 2
 
 > **Propuesta anterior, reemplazada.** La portada construida sigue otro guion, descrito en la sección 13 de `ESPECIFICACION.md`. Este texto queda como referencia.
 
@@ -8,7 +8,7 @@ Lee antes `AGENTS.md` y las secciones 5, 12 y 13 de `docs/ESPECIFICACION.md`, y 
 
 ## Datos
 
-- **Marca:** Hatary Shunko Innovation, de la Célula Académica FISEI (Universidad Técnica de Ambato).
+- **Marca:** Hatari Shunku Innovation 2, de la Célula Académica FISEI (Universidad Técnica de Ambato).
 - **Protagonista:** teclado mecánico de cinco filas en español, carcasa azul noche, teclas de plástico mate con canto índigo y luz ámbar. Es el del banner publicitario.
 - **Modelo 3D:** no hay. Se modela con geometría procedural a partir de `TECLAS` en `frontend/src/components/teclas.ts`, la misma distribución que usa el teclado SVG.
 - **Imágenes:** no hay fotos todavía. Las de la edición anterior van en `frontend/public/fotos/` y se publican con el texto `fotos` de `/admin/contenido`.

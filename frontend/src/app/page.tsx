@@ -15,8 +15,10 @@ import { Preguntas } from "@/components/landing-cine/Preguntas";
 import { Premios } from "@/components/landing-cine/Premios";
 import { Criterios, Reglas } from "@/components/landing-cine/Reglas";
 import { Sede } from "@/components/landing-cine/Sede";
+import { SegundaEdicion } from "@/components/landing-cine/SegundaEdicion";
 import { hito } from "@/components/landing-cine/tiempo";
 import cine from "@/components/landing-cine/cine.module.css";
+import { Nombre } from "@/components/Nombre";
 import { leerEvento } from "@/lib/api/servidor";
 import { fechaHora, lineas, pares, rangoDias, rutaFoto } from "@/lib/formato";
 
@@ -74,10 +76,7 @@ export default async function Portada() {
   const maximo = fechas?.max_integrantes ?? 5;
   const { texto, botones } = invitacion(evento);
 
-  // Como en el banner: la última palabra del nombre va escrita a mano
-  const nombre = textos.nombre ?? "Hatary Shunko Innovation";
-  const partes = nombre.trim().split(/\s+/);
-  const aMano = partes.length > 1 ? partes.pop() : null;
+  const nombre = textos.nombre ?? "Hatari Shunku Innovation 2";
 
   const agenda = pares(textos.agenda);
   const reglas = lineas(textos.reglas);
@@ -129,10 +128,10 @@ export default async function Portada() {
         conMapa: Boolean(punto),
       }}
     >
-      <Menu nombre={partes.join(" ")} enlaces={menu} accion={botones[0]} />
+      <Menu enlaces={menu} accion={botones[0]} />
 
       <main>
-        <Hero nombre={nombre} partes={partes} aMano={aMano ?? null} antetitulo={textos.antetitulo} lema={textos.lema}>
+        <Hero nombre={nombre} antetitulo={textos.antetitulo} lema={textos.lema}>
           <div className="max-w-xl">
             {fechas && (
               <p data-entra className="text-2xl font-bold text-ambar xl:text-3xl">
@@ -169,6 +168,8 @@ export default async function Portada() {
             )}
           </div>
         </Hero>
+
+        {textos.campana_titulo && <SegundaEdicion edicion={textos.edicion} titulo={textos.campana_titulo} texto={textos.campana_texto} />}
 
         {resultados.length > 0 && (
           <section id="resultados" className={SECCION}>
@@ -325,8 +326,12 @@ export default async function Portada() {
         </Cierre>
       </main>
 
-      <footer className="relative flex flex-wrap items-center justify-between gap-x-6 border-t border-brillo/40 bg-noche/80 px-5 py-4 sm:px-10 lg:px-16">
-        <p>{textos.organiza ?? nombre}</p>
+      <footer className="relative flex flex-wrap items-end justify-between gap-x-10 gap-y-6 border-t border-brillo/40 bg-noche/80 px-5 py-8 sm:px-10 lg:px-16">
+        <Nombre texto={nombre} className="text-xl" />
+        <div className="flex items-center gap-4">
+          <Image src="/marca/fisei.webp" alt="" width={683} height={207} unoptimized className="h-9 w-auto" />
+          {textos.organiza && <p>{textos.organiza}</p>}
+        </div>
         <nav aria-label="Pie de página" className="flex flex-wrap gap-x-6">
           {[
             ["Reglas", "/reglas"],

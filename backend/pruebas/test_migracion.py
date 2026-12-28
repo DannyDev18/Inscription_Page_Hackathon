@@ -32,7 +32,12 @@ TABLAS_ESPERADAS = {
     "reto_archivos",
     "imagenes",
     "contenido_historial",
+    "evaluacion",
+    "evaluaciones",
+    "integracion",
 }
+NOMBRE_ANTES, NOMBRE = "Hatary Shunko Innovation", "Hatari Shunku Innovation 2"
+CUENTA = "Banco | Banco Pichincha\nTipo de cuenta | Cuenta Transaccional\nNúmero de cuenta | 2215466788"
 
 
 @pytest.mark.bd
@@ -187,7 +192,7 @@ def test_la_revision_de_qa_conserva_los_datos_y_se_puede_deshacer() -> None:
         permisos = "select rol_id, permiso_id from roles_permisos order by 1, 2"
         permisos_antes = leer(permisos)
 
-        command.upgrade(config, "head")
+        command.upgrade(config, "0005")
         assert leer(textos) == antes
         assert set(permisos_antes) <= set(leer(permisos))
         assert leer("select numero, fecha_pago from comprobantes") == [(None, None)]
@@ -201,6 +206,66 @@ def test_la_revision_de_qa_conserva_los_datos_y_se_puede_deshacer() -> None:
         command.downgrade(config, "0004")
         assert leer(textos) == antes
         assert leer(permisos) == permisos_antes
+        command.upgrade(config, "head")
+    finally:
+        motor.dispose()
+        with admin.connect() as cx:
+            cx.execute(text(f'drop database if exists "{nombre_bd}" with (force)'))
+        admin.dispose()
+
+
+@pytest.mark.bd
+@pytest.mark.parametrize(
+    ("nombre", "pago", "esperado"),
+    [
+        # Recién instalada: la cuenta estaba vacía y oculta
+        (NOMBRE_ANTES, ("", False), (NOMBRE, CUENTA)),
+        # Como está en producción: publicada con un texto de ejemplo
+        (NOMBRE_ANTES, ("Ejemplo: transferencia a la cuenta", True), (NOMBRE, CUENTA)),
+        # Lo que alguien ya escribió en el panel no se toca
+        ("Otro nombre", ("Banco | Otro banco", True), ("Otro nombre", "Banco | Otro banco")),
+    ],
+)
+def test_la_segunda_edicion_respeta_lo_editado_y_se_puede_deshacer(nombre, pago, esperado) -> None:
+    url_pruebas = os.environ.get("DATABASE_URL_PRUEBAS")
+    if not url_pruebas:
+        pytest.skip("DATABASE_URL_PRUEBAS no está definida.")
+    nombre_bd = f"hatary_prueba_{uuid.uuid4().hex[:12]}"
+    url = make_url(url_pruebas).set(database=nombre_bd).render_as_string(hide_password=False)
+    admin = create_engine(make_url(url_pruebas), isolation_level="AUTOCOMMIT", poolclass=pool.NullPool)
+    with admin.connect() as cx:
+        cx.execute(text(f'create database "{nombre_bd}"'))
+    motor = create_engine(url, poolclass=pool.NullPool)
+    config = Config(str(RAIZ_BACKEND / "alembic.ini"))
+    config.attributes["url"] = url
+
+    def leer(consulta: str) -> list:
+        with motor.connect() as cx:
+            return [tuple(fila) for fila in cx.execute(text(consulta))]
+
+    textos = "select clave, valor, confirmado, ayuda from contenido order by clave"
+    cambian = (
+        "select valor, confirmado from contenido where clave in ('nombre', 'formas_pago') order by orden"
+    )
+    try:
+        command.upgrade(config, "0006")
+        with motor.begin() as cx:
+            cambiar = text("update contenido set valor = :v, confirmado = :c where clave = :clave")
+            cx.execute(cambiar, {"clave": "nombre", "v": nombre, "c": True})
+            cx.execute(cambiar, {"clave": "formas_pago", "v": pago[0], "c": pago[1]})
+        antes = leer(textos)
+
+        command.upgrade(config, "0007")
+        assert leer(cambian) == [(esperado[0], True), (esperado[1], True)]
+        # El valor anterior queda en el historial, para poder recuperarlo desde el panel
+        guardados = {("nombre", nombre, True), ("formas_pago", *pago)} if esperado[0] == NOMBRE else set()
+        assert set(leer("select clave, valor, confirmado from contenido_historial")) == guardados
+        nuevos = "select clave from contenido where confirmado and orden between 31 and 33 order by orden"
+        assert leer(nuevos) == [("edicion",), ("campana_titulo",), ("campana_texto",)]
+
+        command.downgrade(config, "0006")
+        assert leer(textos) == antes
+        assert leer("select count(*) from contenido_historial") == [(0,)]
         command.upgrade(config, "head")
     finally:
         motor.dispose()

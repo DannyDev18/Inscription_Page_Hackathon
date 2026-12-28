@@ -1,16 +1,27 @@
 """Avisos, reto, entregas, fechas del evento y textos de la página."""
 
+import logging
 import re
 from datetime import datetime
 from pathlib import PurePath
 from uuid import uuid4
 
 from app.dominio.acceso import Sesion, exigir, exigir_lider
-from app.dominio.errores import ArchivoMuyGrande, ConflictoDeEstado, DatoInvalido, NoEncontrado, SinPermiso
+from app.dominio.errores import (
+    ArchivoMuyGrande,
+    ConflictoDeEstado,
+    DatoInvalido,
+    NoEncontrado,
+    RepositorioNoVisible,
+    SinPermiso,
+)
+from app.dominio.evaluacion import con_textos_de_alerta, validar_repositorio
 from app.dominio.fases import Evento, entrega_a_tiempo, validar_evento
 from app.dominio.mensajes import encolar_aviso
 from app.dominio.pagos import tipo_real
 from app.dominio.puertos import Fila, Recursos
+
+registro = logging.getLogger(__name__)
 
 MAX_PRESENTACION = 10 * 1024 * 1024
 MAX_ADJUNTO = 10 * 1024 * 1024
@@ -56,6 +67,14 @@ def guardar_evento(r: Recursos, quien: Sesion | None, evento: Evento) -> Evento:
     validar_evento(evento)
     with r.bd as bd:
         antes = bd.evento()
+        if antes and evento.entrega_cierra != antes.entrega_cierra:
+            bd.bloquear_evaluacion()
+            if bd.evaluacion():
+                raise ConflictoDeEstado(
+                    "No puedes cambiar la hora límite de entrega porque la evaluación ya empezó.",
+                    campo="entrega_cierra",
+                    codigo="evaluacion_iniciada",
+                )
         bd.guardar_evento(evento)
         nuevo = evento.como_dict()
         viejo = antes.como_dict() if antes else {}
@@ -398,9 +417,9 @@ def ver_archivo_reto(r: Recursos, quien: Sesion | None, archivo_id: str) -> tupl
     return _leer_archivo_reto(r, fila)
 
 
-def _equipo_en_evento(bd, correo: str, ahora) -> tuple[Fila, Evento, Fila]:
+def _equipo_en_evento(bd, correo: str, ahora, *, bloquear: bool = True) -> tuple[Fila, Evento, Fila]:
     """Las tres condiciones: equipo confirmado, evento iniciado y reto liberado."""
-    equipo = bd.equipo_de(correo, bloquear=True)
+    equipo = bd.equipo_de(correo, bloquear=bloquear)
     if not equipo or equipo["estado"] != "confirmada":
         raise SinPermiso("Tu equipo todavía no está confirmado.", codigo="equipo_no_confirmado")
     evento, reto = bd.evento(), bd.reto()
@@ -435,7 +454,7 @@ def entregar_proyecto(
     presentacion: bytes | None,
 ) -> None:
     correo = exigir_lider(quien)
-    ahora = r.ahora()  # la hora de llegada, antes de guardar el archivo
+    ahora = r.ahora()  # la hora de llegada, antes de consultar GitHub y guardar el archivo
     repositorio = validar_url(repositorio, "repositorio_url", obligatoria=True)
     proyecto = validar_url(proyecto, "proyecto_url")
     enlace = validar_url(presentacion_url, "presentacion_url")
@@ -448,6 +467,22 @@ def entregar_proyecto(
             raise DatoInvalido(
                 "La presentación debe ser un PDF.", campo="presentacion", codigo="tipo_no_valido"
             )
+    with r.bd as bd:
+        parametros = bd.parametros()
+        exigir_github = bool(parametros["repositorio_github"])
+        if exigir_github:
+            _, evento, _ = _equipo_en_evento(bd, correo, ahora, bloquear=False)
+            if not entrega_a_tiempo(evento, ahora):
+                raise ConflictoDeEstado("La hora límite de entrega ya pasó.", codigo="entrega_cerrada")
+    commit: str | None = None
+    if exigir_github:
+        repositorio = validar_repositorio(repositorio)
+        try:
+            commit = r.repositorios.ultimo_commit(repositorio, parametros["github_espera_segundos"])
+        except RepositorioNoVisible as error:
+            raise RepositorioNoVisible(error.mensaje, campo="repositorio_url") from None
+        except Exception as error:
+            registro.warning("No se pudo comprobar GitHub al entregar (%s)", type(error).__name__)
     temporal = r.archivos.guardar_temporal(presentacion) if presentacion else None
     ruta = None
     try:
@@ -455,8 +490,15 @@ def entregar_proyecto(
             equipo, evento, _ = _equipo_en_evento(bd, correo, ahora)
             if not entrega_a_tiempo(evento, ahora):
                 raise ConflictoDeEstado("La hora límite de entrega ya pasó.", codigo="entrega_cerrada")
+            if exigir_github:
+                # Pudo empezar mientras GitHub respondía: esta versión ya no se evaluaría
+                bd.bloquear_evaluacion()
+                if bd.evaluacion():
+                    raise ConflictoDeEstado(
+                        "La evaluación ya empezó: esta versión no se pudo recibir.", codigo="entrega_cerrada"
+                    )
             ruta = f"{equipo['id']}/{uuid4()}" if temporal else None
-            entrega_id = bd.crear_entrega(equipo["id"], repositorio, proyecto, enlace, ruta, ahora)
+            entrega_id = bd.crear_entrega(equipo["id"], repositorio, proyecto, enlace, ruta, ahora, commit)
             bd.anotar(None, "entregar_proyecto", "entrega", entrega_id, equipo_id=equipo["id"])
             if temporal:
                 r.archivos.mover(temporal, ruta)
@@ -469,7 +511,7 @@ def entregar_proyecto(
 def listar_entregas(r: Recursos, quien: Sesion | None) -> list[Fila]:
     exigir(quien, "entregas")
     with r.bd as bd:
-        return bd.ultimas_entregas()
+        return con_textos_de_alerta(bd, bd.ultimas_entregas())
 
 
 def resumen_entregas(r: Recursos, quien: Sesion | None) -> Fila:

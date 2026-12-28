@@ -3,7 +3,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
-import { TECLAS } from "@/components/teclas";
+import { conLetraOscura, TECLAS, type Tono, tonoDe } from "@/components/teclas";
 import { azar, type Base, type Pieza, teclado } from "./distribuciones";
 import { estado, type Nombre } from "./estado";
 import {
@@ -16,6 +16,8 @@ import {
   materialPuntos,
   materialResplandor,
   materialSombra,
+  tenir,
+  TONOS_3D,
   type Uniformes,
 } from "./materiales";
 
@@ -35,6 +37,7 @@ const euler = new THREE.Euler();
 const tam = new THREE.Vector3();
 const arriba = new THREE.Vector3();
 const punto = new THREE.Vector3();
+const color = new THREE.Color();
 const NUMEROS = ["x", "y", "z", "rx", "ry", "rz", "w", "h", "d", "esc"] as const;
 const DE_BASE = ["x", "y", "z", "rx", "w", "h", "d", "esc"] as const;
 
@@ -82,7 +85,7 @@ function crear(familia: string, sencillo: boolean) {
   const instancias = (cuantas: number, base: THREE.Vector3, radio: number, estrecha: number, esTecla: boolean) => {
     const geometria = cajaBiselada(base.x, base.y, radio, sencillo ? 2 : 4, estrecha);
     const malla = new THREE.InstancedMesh(geometria, materialCaja(base, uniformes, esTecla), cuantas);
-    for (const [nombre, largo] of [["aTam", 3], ["aSitio", 4], ["aLuz", 4]] as const) {
+    for (const [nombre, largo] of [["aTam", 3], ["aSitio", 4], ["aLuz", 4], ["aTono", 4]] as const) {
       const atributo = new THREE.InstancedBufferAttribute(new Float32Array(cuantas * largo), largo);
       atributo.setUsage(THREE.DynamicDrawUsage);
       geometria.setAttribute(nombre, atributo);
@@ -133,15 +136,20 @@ function matiz(p: Pieza, forma: Nombre) {
     return { luz: smoothstep(activo, 0.35, 0.9), esc: p.esc * (0.6 + 0.4 * activo), frio: 0.05 };
   }
   if (forma === "podio" && p.grupo !== undefined) {
-    // Primero se ilumina el último puesto; el primer lugar, al final y en ámbar
+    // Primero se ilumina el último puesto; el primer lugar, al final
     const total = Math.max(1, Math.min(6, estado.datos.premios));
     const turno = (total - 1 - p.grupo) / total;
     const visto = clamp((mundo.premios - turno) * total, 0, 1);
-    return p.grupo === 0
-      ? { luz: visto * 0.95, esc: p.esc, frio: 0 }
-      : { luz: 0, esc: p.esc, frio: visto * 0.55 };
+    return { luz: visto * 0.95, esc: p.esc, frio: 0 };
   }
   return { luz: p.luz, esc: p.esc, frio: p.frio };
+}
+
+const PUESTOS: Tono[] = ["ambar", "claro", "fucsia", "naranja"];
+/** Acostado es el teclado de colores de los afiches; en el podio, un color por puesto; en el resto, ámbar. */
+function tonoEn(p: Pieza, forma: Nombre, i: number): Tono {
+  if (forma === "podio" && p.grupo !== undefined) return PUESTOS[p.grupo % PUESTOS.length];
+  return forma === "teclado" || forma === "equipo" ? tonoDe(TECLAS[i].id) : "ambar";
 }
 
 /** Un fotograma: lee el estado y coloca, enciende y hunde cada tecla. */
@@ -156,6 +164,7 @@ function dibujar(
   const { mundo, intro, formas, raton } = estado;
   cosas.reloj += dt;
   const t = cosas.reloj;
+  tenir(mundo.naranja, mundo.turquesa);
 
   const desde = clamp(Math.floor(mundo.forma), 0, formas.length - 1);
   const hasta = Math.min(desde + 1, formas.length - 1);
@@ -182,6 +191,7 @@ function dibujar(
   const aTam = teclas.geometry.getAttribute("aTam") as THREE.InstancedBufferAttribute;
   const aSitio = teclas.geometry.getAttribute("aSitio") as THREE.InstancedBufferAttribute;
   const aLuz = teclas.geometry.getAttribute("aLuz") as THREE.InstancedBufferAttribute;
+  const aTono = teclas.geometry.getAttribute("aTono") as THREE.InstancedBufferAttribute;
   rejilla.fill(0);
 
   for (let i = 0; i < N; i++) {
@@ -230,18 +240,23 @@ function dibujar(
     aSitio.setXYZW(i, sitio.x, sitio.y, sitio.z, sitio.w);
     const tinta = actual.letra ? (cambia ? Math.abs(2 * k - 1) : 1) : 0;
     aLuz.setXYZW(i, v.ambar, v.fria, tinta * 0.92, actual.cuerpo);
+    const [ta, tb] = [tonoEn(a, A.nombre, i), tonoEn(b, B.nombre, i)];
+    color.lerpColors(TONOS_3D[ta], TONOS_3D[tb], k);
+    aTono.setXYZW(i, color.r, color.g, color.b, conLetraOscura(k > 0.5 ? tb : ta) ? 1 : 0);
 
     if (suelto > 0.01) {
       const { x, y, ancho } = TECLAS[i];
       for (let c = Math.floor(x * 2); c < Math.ceil((x + ancho) * 2) && c < REJILLA[0]; c++)
         for (let f = 0; f < 2; f++) {
           const q = ((REJILLA[1] - 1 - (y * 2 + f)) * REJILLA[0] + c) * 4;
-          rejilla[q] = Math.max(rejilla[q], v.ambar * 255);
-          rejilla[q + 1] = Math.max(rejilla[q + 1], v.fria * 255);
+          rejilla[q] = Math.min(255, color.r * v.ambar * 255);
+          rejilla[q + 1] = Math.min(255, color.g * v.ambar * 255);
+          rejilla[q + 2] = Math.min(255, color.b * v.ambar * 255);
+          rejilla[q + 3] = v.fria * 255;
         }
     }
   }
-  teclas.instanceMatrix.needsUpdate = aTam.needsUpdate = aSitio.needsUpdate = aLuz.needsUpdate = true;
+  teclas.instanceMatrix.needsUpdate = aTam.needsUpdate = aSitio.needsUpdate = aLuz.needsUpdate = aTono.needsUpdate = true;
   cosas.mapaLuz.needsUpdate = true;
 
   // Carcasa: la misma pieza se vuelve placa, riel, tarima o suelo

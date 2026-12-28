@@ -24,6 +24,9 @@ export const MUNDO = {
   /** Brillo general del 3D. Baja cuando pasa detrás de un texto. */
   nivel: 1,
   indigo: 0.25,
+  /** De qué color es la luz: morada, salvo en el reto (naranja) y en los premios (turquesa). */
+  naranja: 0,
+  turquesa: 0,
   halo: 1,
   haloX: 0.5,
   haloY: -0.5,

@@ -14,7 +14,7 @@
   height: 380px;
   margin: 2rem -1.25rem 0;
   overflow: hidden;
-  border-top: 1px solid rgb(124 137 255 / 0.4);
+  border-top: 1px solid color-mix(in srgb, var(--brillo) 40%, transparent);
 }
 
 @media (min-width: 640px) {
@@ -39,7 +39,7 @@
 
   .tapa .panel {
     z-index: 1;
-    background: rgb(7 11 35 / 0.88);
+    background: color-mix(in srgb, var(--noche) 88%, transparent);
   }
 }
 
@@ -128,7 +128,7 @@
   background: var(--marino);
   box-shadow: 0 0.28rem 0 var(--brillo);
   color: var(--ambar);
-  font-family: var(--fuente-titulo), sans-serif;
+  font-weight: 900;
   font-size: 1.25rem;
   line-height: 1;
   place-items: center;
@@ -215,7 +215,7 @@
 }
 
 .marco .mapa :global(.maplibregl-ctrl-group) button:not(:disabled):hover {
-  background: #1c2069;
+  background: color-mix(in srgb, var(--marino), var(--indigo));
 }
 
 .marco .mapa :global(.maplibregl-ctrl-group) button:not(:disabled):active {
@@ -235,7 +235,7 @@
 
 .marco .mapa :global(.maplibregl-ctrl-attrib) {
   padding: 0.15rem 0.6rem;
-  background: rgb(7 11 35 / 0.85);
+  background: color-mix(in srgb, var(--noche) 85%, transparent);
   color: var(--claro);
   font-size: 0.75rem;
 }
@@ -246,7 +246,7 @@
 }
 
 .marco .mapa :global(.maplibregl-cooperative-gesture-screen) {
-  background: rgb(7 11 35 / 0.8);
+  background: color-mix(in srgb, var(--noche) 80%, transparent);
   color: var(--claro);
   font-size: 1.15rem;
 }

@@ -78,6 +78,7 @@ function rodar(raiz: HTMLElement, datos: Datos) {
       ? { az: 0, el: 80, giro: 0, ancho: 17, ux: 0, uy: 0.46, oy: 0 }
       : { az: 0, el: 84, giro: 0, ancho: 19.5, alto: 17, ux: 0, uy: -0.44, oy: 0 });
     mundo(0.15, t - 0.4, { nombre: 0, halo: 0.7, haloX: 0, haloY: -0.8 });
+    mundo(Math.max(0.15, t - 1), t - 0.5, { naranja: 1, indigo: 1 });
     // La palabra se apaga al salir las teclas: en el grupo solo queda encendida la del líder
     escribir("equipo", inicio, paso * 0.4, inicio + paso * 0.5);
     mundo(inicio + paso * 0.42, inicio + paso * 0.7, { forma: forma("equipo") });
@@ -100,7 +101,7 @@ function rodar(raiz: HTMLElement, datos: Datos) {
     camara(t - 0.85, t - 0.05, vertical
       ? { az: 24, el: 30, giro: 4, ancho: 21, ux: 0, uy: 0.6 }
       : { az: 22, el: 30, giro: 3, ancho: 27, alto: 0, ux: -0.12, uy: -1.02 });
-    mundo(t - 0.8, t, { indigo: 1, halo: 0.5, haloX: -0.5, haloY: -0.6, nivel: vertical ? 0.35 : 0.6 });
+    mundo(t - 0.8, t, { naranja: 0, indigo: 1, halo: 0.5, haloX: -0.5, haloY: -0.6, nivel: vertical ? 0.35 : 0.6 });
   }
 
   // 4. La placa: las teclas se sueltan y forman el nombre
@@ -157,7 +158,7 @@ function rodar(raiz: HTMLElement, datos: Datos) {
     camara(t - 0.8, t - 0.05, vertical
       ? { az: -8, el: 8, ancho: 13, alto: 14, ux: 0, uy: 0.05, ox: 0, oy: 1, oz: 0, giro: 0 }
       : { az: -16, el: 7, ancho: 24, alto: 11.5, ux: 0.44, uy: -0.42, ox: 0, oy: 1.4, oz: 0, giro: 0 });
-    mundo(t - 0.8, t - 0.25, { plano: 0, principal: 0.12, indigo: 0, halo: 0.18, haloX: 0.4, haloY: -0.2, contra: 0.7 });
+    mundo(t - 0.8, t - 0.25, { plano: 0, principal: 0.12, turquesa: 1, indigo: 1, halo: 0.6, haloX: 0.4, haloY: -0.2, contra: 0.7 });
     mundo(t - 0.75, t - 0.1, { forma: forma("podio"), piso: 0.5 });
     mundo(t - 0.15, t + Math.max(0.3, alto - 1) * 0.85, { premios: 1 });
     mundo(t - 0.1, t + 0.2, { foco: 1, polvo: 1 });
@@ -170,7 +171,7 @@ function rodar(raiz: HTMLElement, datos: Datos) {
     const { t, alto } = sede;
     camara(t - 0.85, t - 0.3, { az: 28, el: 62, ancho: 34, alto: 20, ux: vertical ? 0 : 0.36, uy: vertical ? 0.3 : 0, ox: 0, oy: 0, oz: 0, giro: 0 });
     camara(t - 0.3, t + Math.max(0.25, alto - 1), { az: 44, el: 27, ancho: vertical ? 14 : 25, alto: 11 });
-    mundo(t - 0.8, t - 0.2, { forma: forma("mapa"), plano: 0.6, foco: 0, polvo: 0, principal: 0.7, contra: 1, indigo: 0.35, halo: 0.5, haloX: 0.4, haloY: 0, piso: 0 });
+    mundo(t - 0.8, t - 0.2, { forma: forma("mapa"), plano: 0.6, foco: 0, polvo: 0, turquesa: 0, principal: 0.7, contra: 1, indigo: 0.35, halo: 0.5, haloX: 0.4, haloY: 0, piso: 0 });
     mundo(t - 0.6, t, { mapa: 1 });
     mundo(t - 0.25, t + 0.1, { marcador: 1 });
   }
@@ -185,7 +186,7 @@ function rodar(raiz: HTMLElement, datos: Datos) {
   if (vuelve) {
     const { t } = vuelve;
     mundo(t - 0.85, t - 0.4, { mapa: 0, marcador: 0 });
-    mundo(...regreso(t - 0.8, t - 0.1), { forma: orden.length - 1, plano: 0, principal: 1, piso: 1, foco: 0, polvo: 0 });
+    mundo(...regreso(t - 0.8, t - 0.1), { forma: orden.length - 1, plano: 0, principal: 1, piso: 1, foco: 0, polvo: 0, turquesa: 0 });
   }
   if (dudas) {
     const { t } = dudas;

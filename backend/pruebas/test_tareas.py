@@ -9,7 +9,8 @@ import pytest
 from pydantic import SecretStr
 
 from app.ajustes import Ajustes
-from app.tareas import crear_cartero, ejecutar_bucle, enviar_correo_prueba
+from app.infraestructura.skillproof import SkillProof
+from app.tareas import crear_cartero, crear_tareas, ejecutar_bucle, enviar_correo_prueba
 
 
 def _ajustes_ejemplo(tmp_path: Path, entorno: str) -> Ajustes:
@@ -104,3 +105,45 @@ def test_enviar_correo_prueba_error_sin_secretos(
     texto_error = caplog.records[-1].getMessage()
     assert "OSError" in texto_error
     assert secreto not in texto_error
+
+
+def test_tareas_de_evaluacion_una_vez_por_minuto_y_se_cortan_al_detener(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Siempre corren: si la integración está apagada lo dice la base, no las variables de entorno."""
+    llamadas: list[str] = []
+    evaluadores: list[object] = []
+    envios = iter([True, True, False])
+
+    def enviar(_recursos, evaluador) -> bool:
+        evaluadores.append(evaluador)
+        llamadas.append("enviar")
+        return next(envios)
+
+    monkeypatch.setattr("app.tareas.crear_motor", lambda _url: object())
+    monkeypatch.setattr("app.tareas.fabrica_recursos", lambda *_args, **_kwargs: lambda: object())
+    monkeypatch.setattr("app.tareas.enviar_siguiente", lambda *_args: False)
+    for nombre in ("liberar_a_la_hora", "publicar_programados", "recordar_pendientes", "limpiar_vencidos"):
+        monkeypatch.setattr(f"app.tareas.{nombre}", lambda _recursos: None)
+    monkeypatch.setattr("app.tareas.congelar_commits", lambda _recursos: llamadas.append("congelar"))
+    monkeypatch.setattr("app.tareas.enviar_siguiente_entrega", enviar)
+    monkeypatch.setattr("app.tareas.cerrar_envio", lambda *_args: llamadas.append("cerrar"))
+    monkeypatch.setattr("app.tareas.actualizar_resultados", lambda *_args: llamadas.append("consultar"))
+
+    detener = Event()
+    ajustes = _ajustes_ejemplo(tmp_path, "produccion")
+    tareas = crear_tareas(ajustes, detener)
+    for tarea in tareas * 2:  # la segunda vuelta llega antes de un minuto y no repite
+        tarea()
+    assert llamadas == ["congelar", "enviar", "enviar", "enviar", "cerrar", "consultar"]
+    assert isinstance(evaluadores[0], SkillProof)
+
+    def enviar_y_detener(*_args) -> bool:
+        llamadas.append("ultimo")
+        detener.set()
+        return True
+
+    monkeypatch.setattr("app.tareas.enviar_siguiente_entrega", enviar_y_detener)
+    for tarea in crear_tareas(ajustes, detener):
+        tarea()
+    assert llamadas.count("ultimo") == 1

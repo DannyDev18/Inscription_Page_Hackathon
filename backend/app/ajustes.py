@@ -28,6 +28,8 @@ class Ajustes(BaseSettings):
     correo_remitente: EmailStr
     admin_correo: str = ""
     admin_clave_inicial: SecretStr = SecretStr("")
+    skillproof_clave: SecretStr = SecretStr("")
+    github_token: SecretStr = SecretStr("")
 
     @property
     def es_desarrollo(self) -> bool:

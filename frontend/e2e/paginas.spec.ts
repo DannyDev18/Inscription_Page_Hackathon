@@ -19,6 +19,9 @@ test("con movimiento reducido no se anima ni se fija nada", async ({ page }) => 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/", { waitUntil: "networkidle" });
   await expect(page.locator("canvas")).toHaveCount(0);
+  await page.locator("#edicion").getByRole("button", { name: "Ver el video" }).scrollIntoViewIfNeeded();
+  await page.waitForTimeout(500);
+  expect(await page.locator("#edicion video").evaluate((video: HTMLVideoElement) => video.paused)).toBe(true);
   // Ninguna escena guarda recorrido vacío y todo el texto queda a la vista
   const quieta = await page.evaluate(() => {
     const cuadros = [...document.querySelectorAll("[data-escena] > div")];

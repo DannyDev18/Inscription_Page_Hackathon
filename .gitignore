@@ -30,6 +30,9 @@ dist/
 .next/
 coverage/
 
+# Originales de marketing: pesan 130 MB. A la web solo van las versiones livianas de frontend/public/marca
+docs/assets/
+
 # Logs y temporales
 *.log
 logs/

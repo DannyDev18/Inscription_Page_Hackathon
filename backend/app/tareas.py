@@ -9,10 +9,17 @@ from time import monotonic
 
 from app.ajustes import Ajustes, ConfiguracionInvalida, obtener_ajustes
 from app.dominio.entrega import liberar_a_la_hora
+from app.dominio.evaluacion import (
+    actualizar_resultados,
+    cerrar_envio,
+    congelar_commits,
+    enviar_siguiente_entrega,
+)
 from app.dominio.mensajes import enviar_siguiente, limpiar_vencidos, publicar_programados, recordar_pendientes
 from app.infraestructura.archivos import Volumen
 from app.infraestructura.base import crear_motor
 from app.infraestructura.correo import CarteroSmtp
+from app.infraestructura.skillproof import SkillProof
 from app.main import ahora_utc, fabrica_recursos
 
 registro = logging.getLogger(__name__)
@@ -63,9 +70,15 @@ def crear_tareas(ajustes: Ajustes, detener: Event) -> tuple[Tarea, ...]:
     )
     cartero = crear_cartero(ajustes)
     volumen = Volumen(ajustes.ruta_archivos)
+    # La dirección y el resto de la conexión se leen de la base en cada ronda; aquí solo va la clave
+    evaluador = SkillProof(ajustes.skillproof_clave.get_secret_value().strip())
 
     def enviar_correos() -> None:
         while not detener.is_set() and enviar_siguiente(crear_recursos(), cartero, ajustes.site_url):
+            pass
+
+    def enviar_entregas() -> None:
+        while not detener.is_set() and enviar_siguiente_entrega(crear_recursos(), evaluador):
             pass
 
     def cada_minuto(tarea: Tarea) -> Tarea:
@@ -86,6 +99,10 @@ def crear_tareas(ajustes: Ajustes, detener: Event) -> tuple[Tarea, ...]:
         cada_minuto(lambda: recordar_pendientes(crear_recursos())),
         cada_minuto(lambda: limpiar_vencidos(crear_recursos())),
         cada_minuto(volumen.limpiar_temporales),
+        cada_minuto(lambda: congelar_commits(crear_recursos())),
+        cada_minuto(enviar_entregas),
+        cada_minuto(lambda: cerrar_envio(crear_recursos(), evaluador)),
+        cada_minuto(lambda: actualizar_resultados(crear_recursos(), evaluador)),
     )
 
 
@@ -100,10 +117,8 @@ def enviar_correo_prueba(destino: str, ajustes: Ajustes | None = None) -> int:
     try:
         cartero.enviar(
             para=destino,
-            asunto="Correo de prueba — Hatary Shunko Innovation",
-            texto=(
-                "Este es un correo de prueba enviado desde el servicio de tareas de Hatary Shunko Innovation."
-            ),
+            asunto="Correo de prueba — Hatari Shunku Innovation 2",
+            texto="Este es un correo de prueba del servicio de tareas de Hatari Shunku Innovation 2.",
         )
     except Exception as error:
         registro.error(
@@ -128,7 +143,7 @@ def _instalar_senales(detener: Event) -> None:
 def main(argv: Sequence[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s [%(name)s] %(message)s")
 
-    analizador = argparse.ArgumentParser(description="Servicio de tareas de Hatary Shunko Innovation.")
+    analizador = argparse.ArgumentParser(description="Servicio de tareas de Hatari Shunku Innovation 2.")
     analizador.add_argument(
         "--correo-prueba",
         dest="correo_prueba",

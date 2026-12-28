@@ -1,4 +1,4 @@
-# Hatary Shunko Innovation: especificación para construir la app
+# Hatari Shunku Innovation 2: especificación para construir la app
 
 Página pública, inscripción de equipos y panel de administración de la hackatón de la **Célula Académica de la FISEI**, Universidad Técnica de Ambato.
 
@@ -14,7 +14,7 @@ Nada marcado como pendiente se publica como si fuera definitivo.
 
 | Dato | Valor | Estado |
 |---|---|---|
-| Nombre | Hatary Shunko Innovation | Confirmado |
+| Nombre | Hatari Shunku Innovation 2 (segunda edición) | Confirmado |
 | Fechas | 4 y 5 de febrero de 2027 (jueves y viernes) | Año por confirmar |
 | Lugar | FISEI, UTA: Auditorio y Audiovisuales | Confirmado |
 | Organiza | Célula Académica FISEI | Confirmado |
@@ -23,7 +23,7 @@ Nada marcado como pendiente se publica como si fuera definitivo.
 | Quién puede participar | Se pide universidad y semestre, así que se asume estudiantes universitarios | **Pendiente** |
 | Costo | Sin definir. La edición anterior cobró $15 (parejas) y $25 (grupos de 4) | **Pendiente** |
 | Categorías | La edición anterior tuvo Programación Pura y Programación Avanzada. Esta versión asume una sola | **Pendiente** |
-| Formas de pago y cuenta | Sin definir | **Pendiente** |
+| Formas de pago y cuenta | Banco Pichincha, Cuenta Transaccional, 2215466788. Se cambia en `/admin/contenido`, "Datos para pagar" | Confirmado. Faltan el titular y su cédula o RUC |
 | Cierre de inscripciones | Propuesta: viernes 29 de enero de 2027, 23:59 | **Pendiente** |
 | Horario | La edición anterior fue de 08:00 a 18:00 | **Pendiente** |
 | Contacto | Afiche anterior: Edificio 2 FISEI, aula J01; 0987788607 y 0994168504 | Confirmar vigencia |
@@ -77,9 +77,10 @@ Es la única persona del equipo que tiene acceso.
 7. **Recordatorio** antes del cierre a equipos pendientes o rechazados.
 8. **Borrador** guardado en el navegador mientras se llena el formulario. Caduca a las 24 horas y se puede borrar.
 9. **Placa del equipo:** su nombre escrito en teclas, con la inicial de cada palabra encendida.
+10. **Evaluación del código con SkillProof, opcional y apagada por defecto:** sugiere una nota por criterio y avisa si hay código parecido. Decide el jurado. El detalle está en `docs/INTEGRACION-SKILLPROOF.md`.
 
 ### Fuera de esta versión
-Pagos con tarjeta, calificación en línea del jurado (la pantalla Entregas dice que se califica aparte), certificados automáticos, chat y app móvil.
+Pagos con tarjeta, calificación en línea del jurado (la pantalla Entregas dice que se califica aparte; SkillProof solo sugiere una nota), certificados automáticos, chat y app móvil.
 
 ---
 
@@ -87,7 +88,7 @@ Pagos con tarjeta, calificación en línea del jurado (la pantalla Entregas dice
 
 Dos aplicaciones en un repositorio: **Next.js solo muestra** y **FastAPI decide**. Toda regla, permiso, archivo, correo y acceso a la base está en el backend.
 
-**Todo corre en el servidor privado, desplegado con Dokploy.** No se usa Supabase, Firebase, Vercel ni otro backend alojado por terceros: base de datos, acceso y archivos son propios. Lo único externo es Cloudflare, por donde entra el tráfico, y el proveedor SMTP que envía los correos.
+**Todo corre en el servidor privado, desplegado con Dokploy.** No se usa Supabase, Firebase, Vercel ni otro backend alojado por terceros: base de datos, acceso y archivos son propios. Lo único externo es Cloudflare, por donde entra el tráfico, y el proveedor SMTP que envía los correos. Si se enciende la evaluación del código, se suman GitHub, para leer el último commit público, y SkillProof.
 
 | Parte | Elección | Uso |
 |---|---|---|
@@ -101,6 +102,7 @@ Dos aplicaciones en un repositorio: **Next.js solo muestra** y **FastAPI decide*
 | Archivos | Volumen privado, solo visible para el backend | Comprobantes y presentaciones |
 | Excel | XlsxWriter | Lista de equipos |
 | Correo | `smtplib` desde un proceso aparte | Envíos con cola y reintentos |
+| Servicios externos opcionales | `httpx` | GitHub y SkillProof |
 | Cliente de la API | `openapi-typescript` y `openapi-fetch` | Tipos del frontend generados desde FastAPI |
 | Pruebas | pytest, Vitest y Playwright | Reglas, API y flujos completos |
 | Alojamiento | Docker Compose en Dokploy, con túnel de Cloudflare | Servidor propio (sección 15) |
@@ -127,8 +129,8 @@ npx skills add https://github.com/greensock/gsap-skills
 
 uv init backend --python 3.13 --vcs none
 cd backend
-uv add fastapi "uvicorn[standard]" pydantic-settings "pydantic[email]" sqlalchemy alembic "psycopg[binary]" "pwdlib[argon2]" python-multipart xlsxwriter
-uv add --dev pytest httpx ruff import-linter
+uv add fastapi "uvicorn[standard]" pydantic-settings "pydantic[email]" sqlalchemy alembic "psycopg[binary]" "pwdlib[argon2]" python-multipart xlsxwriter httpx
+uv add --dev pytest ruff import-linter
 ```
 
 ---
@@ -191,9 +193,10 @@ hatary-shunko/
       tareas.py                        proceso de correos y recordatorios
       api/                             publico.py, sesion.py, equipo.py, admin.py, salud.py,
                                        esquemas.py, dependencias.py, errores.py
-      dominio/                         equipo.py, pagos.py, entrega.py, fases.py, salud.py,
-                                       errores.py, puertos.py
-      infraestructura/                 base.py, archivos.py, correo.py, excel.py, seguridad.py
+      dominio/                         equipo.py, pagos.py, entrega.py, evaluacion.py, fases.py,
+                                       salud.py, errores.py, puertos.py
+      infraestructura/                 base.py, archivos.py, correo.py, excel.py, seguridad.py,
+                                       github.py, skillproof.py
     pruebas/
 ```
 
@@ -319,6 +322,8 @@ Pendiente --sube comprobante--> En revisión --Finanzas aprueba--> Confirmada
 - Cada envío crea una versión. Vale la última.
 - Admin puede extender la hora límite para todos; queda en la bitácora y se publica un aviso.
 - El equipo ve la hora límite, el tiempo restante y la hora exacta de su última entrega.
+- **Repositorio de GitHub:** con el parámetro `repositorio_github` en 1, el repositorio debe ser público y de GitHub. Al entregar se comprueba, y al pasar la hora límite se congela el último commit: lo que se suba después no cuenta. Si GitHub no responde, la entrega se acepta igual y se reintenta. Con 0, vale cualquier enlace.
+- **SkillProof:** con lo anterior activo, la dirección puesta en `/admin/seguridad` y la clave en `hatary-tareas`, un organizador envía las entregas congeladas desde `/admin/entregas`. Desde ese momento la hora límite no se mueve.
 
 ---
 
@@ -502,6 +507,8 @@ create table bitacora (
 - La bitácora guarda identificadores, no nombres, correos ni celulares.
 - El celular se normaliza a `09XXXXXXXX` antes de guardar.
 - La migración `0005` agrega permisos separados, el rol protegido, `enlaces_clave`, el número y la fecha del pago, los avisos programados, los archivos del reto, `imagenes` y `contenido_historial`. El detalle está en el archivo de la migración.
+- La migración `0006` agrega el commit congelado en `entregas`, las tablas `evaluacion`, `evaluaciones` e `integracion`, los parámetros del grupo «Evaluación del código» y el texto `datos_evaluacion`, sin publicar. `integracion` guarda lo acordado con SkillProof: dirección, rutas, estados, códigos de error y textos de las alertas. Se lee en cada ronda, así que un cambio no necesita otro despliegue.
+- La migración `0007` carga la segunda edición: nombre, cuenta para pagar y los textos `edicion`, `campana_titulo` y `campana_texto`. No pisa lo que alguien ya editó en el panel y guarda el valor anterior en `contenido_historial`.
 
 ---
 
@@ -538,6 +545,7 @@ FastAPI publica la documentación en `/api/docs` solo en desarrollo.
 | `POST /api/admin/reto/liberar` | Admin, Organizador | Libera el reto |
 | `GET` y `PATCH /api/admin/entregas` | Admin, Organizador | Revisa entregas; `/resumen` dice quién falta y `/recordar` les escribe |
 | `GET /api/admin/entregas/{id}/presentacion` | Admin, Organizador | Abre el PDF |
+| `GET` y `POST /api/admin/evaluacion` | Admin, Organizador | Estado de la evaluación con SkillProof; iniciar, reintentar, continuar sin las fallidas o volver a consultar |
 | `GET` y `PATCH /api/admin/evento` | Admin | Fechas, costo y límites |
 | `GET`, `POST` y `PATCH /api/admin/cuentas` | Admin | Invita, edita y desactiva organizadores; `/{id}/restablecer` envía otro enlace |
 | `POST /api/sesion/clave` | Organizadores | Cambia la propia contraseña |
@@ -547,6 +555,7 @@ FastAPI publica la documentación en `/api/docs` solo en desarrollo.
 | `GET` y `PUT /api/admin/contenido` | Admin | Textos por grupo, todo o nada; `/{clave}/historial` da las versiones anteriores |
 | `POST /api/admin/imagenes` y `GET /api/imagenes/{id}` | Admin; público | Sube una foto; la muestra en la página |
 | `GET` y `PUT /api/admin/parametros` | Admin | Límites y plazos |
+| `GET` y `PUT /api/admin/integracion` | Admin | Dirección, rutas y respuestas de SkillProof |
 | `GET /api/salud` | Público | Estado de API, base y volumen |
 
 La columna de acceso muestra los roles iniciales. Lo que se comprueba es el permiso, así que un rol nuevo funciona sin tocar el código.
@@ -590,7 +599,7 @@ Pago, inscripción, correo y bitácora se guardan juntos o no se guarda nada.
 | `verReto` | Líder | Las tres condiciones de la sección 6 |
 | `entregarProyecto` | Líder | Confirmado, reto liberado y dentro de la hora límite |
 
-**Tareas en segundo plano:** el servicio `hatary-tareas` ejecuta `python -m app.tareas`. Cada minuto revisa la cola de correos, los recordatorios, los avisos programados, el reto automático, los códigos y sesiones vencidos y los archivos temporales de más de 24 horas. Toma los correos con `for update skip locked`, para no enviarlos dos veces.
+**Tareas en segundo plano:** el servicio `hatary-tareas` ejecuta `python -m app.tareas`. Cada minuto revisa la cola de correos, los recordatorios, los avisos programados, el reto automático, los códigos y sesiones vencidos y los archivos temporales de más de 24 horas. Toma los correos con `for update skip locked`, para no enviarlos dos veces. También congela los commits al cierre y, si SkillProof está configurado, envía las entregas y trae los resultados.
 
 Los cambios de estado usan `update ... where estado = 'en_revision'` y comprueban que se modificó una fila.
 
@@ -636,7 +645,7 @@ La página `/uso-de-datos` debe decir:
 2. Qué se recoge: datos del líder, nombres de integrantes, universidad, semestre, y el comprobante, el número y la fecha del pago.
 3. Para qué: inscripción, verificación del pago, comunicación e ingreso.
 4. Base legal y cuánto tiempo se guardan.
-5. Quién los ve y qué servicios intervienen: el servidor donde se alojan, Cloudflare, por donde pasa el tráfico, y el proveedor de correo.
+5. Quién los ve y qué servicios intervienen: el servidor donde se alojan, Cloudflare, por donde pasa el tráfico, y el proveedor de correo. Si se usa SkillProof, también ese servicio: el texto `datos_evaluacion` lo explica y aparece solo cuando se publica.
 6. Qué pasa si no se entregan o son incorrectos.
 7. Cómo acceder, corregir, eliminar, oponerse, limitar, llevarse los datos y retirar el permiso.
 8. Que no hay decisiones automáticas y dónde reclamar.
@@ -669,6 +678,8 @@ La página `/uso-de-datos` debe decir:
 - [ ] Cloudflare no guarda en caché `/equipo`, `/admin` ni `/api`.
 - [ ] Ningún servicio usa `ports:` en el compose.
 - [ ] Sin datos personales en registros, analítica ni URLs.
+- [ ] A SkillProof solo van el código HS, el repositorio público y el commit. Su clave vive solo en `hatary-tareas` y no aparece en la base, registros, errores ni URL.
+- [ ] La dirección de SkillProof solo admite `https://` y un dominio, y cambiarla pide el permiso `seguridad`: decide a dónde viaja la clave.
 - [ ] Copia de la base cada día desde que abren inscripciones, y una restauración probada.
 
 ### Un solo `.env`
@@ -688,6 +699,8 @@ SMTP_PASS=
 CORREO_REMITENTE=
 ADMIN_CORREO=             # solo para el primer arranque
 ADMIN_CLAVE_INICIAL=      # solo para el primer arranque
+SKILLPROOF_CLAVE=         # opcional; solo la recibe hatary-tareas. La dirección va en /admin/seguridad
+GITHUB_TOKEN=             # opcional, sin permisos; sin él, 60 consultas por hora
 ```
 
 - La contraseña de la base va en hexadecimal porque forma parte de una URL y otros símbolos la romperían.
@@ -700,22 +713,27 @@ ADMIN_CLAVE_INICIAL=      # solo para el primer arranque
 
 ## 12. Identidad visual
 
-Sale del banner publicitario: un teclado de noche, luz azul, titular condensado y gastado, y etiquetas ámbar.
+Es la de la segunda edición: un teclado con teclas de colores, un color por mensaje y titulares condensados con el cursor amarillo del logo. La guía original está en la carpeta de marketing (`docs/assets/`, fuera de Git).
 
 | Variable | Color | Uso |
 |---|---|---|
-| `--noche` | `#070b23` | Fondo |
-| `--marino` | `#0e1644` | Teclas, bandas y encabezado del panel |
-| `--indigo` | `#2832ae` | Resplandor, bandas de costo y sede |
-| `--brillo` | `#7c89ff` | Contornos y bordes de campos |
-| `--ambar` | `#fab13e` | Etiquetas, teclas encendidas y botón principal |
-| `--claro` | `#fcfbf7` | Texto |
+| `--noche` | `#220b45` | Fondo |
+| `--marino` | `#2f1160` | Teclas, bandas y encabezado del panel |
+| `--indigo` | `#5a1e9e` | Resplandor, rótulos, bandas de costo y sede |
+| `--brillo` | `#b794ff` | Contornos y bordes de campos |
+| `--ambar` | `#ffbe2e` | Solo acentos: botón principal, cursor, teclas encendidas y cifras |
+| `--claro` | `#fff4e3` | Texto |
+| `--fucsia` | `#c20f66` | "Volvemos a compilar" |
+| `--naranja` | `#c93a0c` | El reto ("Cómo funciona") |
+| `--turquesa` | `#00696f` | Los premios |
 | `--alerta` / `--exito` | `#ff9494` / `#5fe0a8` | Solo errores y estados |
 
-- **Letra:** Anton en titulares, Poppins en texto y Nothing You Could Do solo para la última palabra del nombre. Archivos locales con `next/font`.
-- **Etiqueta:** el rótulo pequeño de cada sección usa la píldora con bloque inclinado del banner (`.etiqueta`); el titular grande va en Anton.
-- **Teclado:** la distribución está en `components/teclas.ts` y el dibujo en `components/Teclado.tsx` (SVG) y `components/landing-cine/Teclado3D.tsx`. Son propios; no usar fotos genéricas de teclados.
-- **Logos:** Célula Académica, FISEI y UTA en archivos originales, sin redibujar ni recolorear.
+- **Letra:** Archivo, variable en peso y ancho, en un solo archivo local con `next/font`. Titulares en 900 y muy angosta; el logo del evento, en 900 y ancha; el texto, normal. Los titulares no van en mayúsculas.
+- **Nombre del evento:** se escribe con letra, no con imagen, para que siga lo que diga el panel (`components/Nombre.tsx`). Va en dos líneas y el número final, si lo hay, en amarillo y con cursor.
+- **Etiqueta:** el rótulo pequeño de cada sección usa una tecla del color de su escena (`.etiqueta`, variable `--tono`).
+- **Teclado:** la distribución está en `components/teclas.ts` y el dibujo en `components/Teclado.tsx` (SVG) y `components/landing-cine/Teclado3D.tsx`. Son propios; no usar fotos genéricas de teclados. El color de cada tecla encendida está en `COLOR_TECLA`.
+- **Logos:** el de la FISEI va arriba a la izquierda, en una sola tinta crema, como en los afiches. Los demás, en archivos originales, sin redibujar ni recolorear.
+- **Videos:** `public/marca/bucle.mp4` (fondo sin sonido) y `reel.mp4` (con sonido), con su imagen fija en `.webp`.
 - **Estados:** siempre con texto, no solo con color.
 
 ---
@@ -739,16 +757,17 @@ El teclado es un objeto 3D procedural, el mismo de principio a fin. Todo avanza 
 | # | Sección | Alto | Movimiento |
 |---|---|---|---|
 | 1 | Inicio | 150vh | Al cargar, el teclado escribe el nombre (2,8 s) y queda flotando. Al bajar, la cámara se eleva |
-| 2 | Cómo funciona | 250vh | Vista cenital: escribe EQUIPO, RETO y ENTREGA; una tecla por integrante sale y se agrupa |
-| 3 | Costo e inscripción | 150vh | El costo llena la pantalla y los pasos se unen con una línea |
-| 4 | Placa del equipo | 120vh | Las teclas forman el nombre que se escribe. No se guarda |
-| 5 | Agenda | 100vh + 50vh por hito extra | La cámara recorre los hitos, de amanecer a noche |
-| 6 | Reglas y evaluación | Según el texto + 130vh | Plano técnico con cotas; luego, columnas de teclas según el peso |
-| 7 | Premios | 150vh | Podio: el primer lugar se revela al final |
-| 8 | Jurado, auspiciantes, categorías, fotos | Natural | Ninguno. Solo si hay datos |
-| 9 | Sede, cómo llegar y contacto | 140vh | El mapa real ocupa toda la pantalla y el panel va encima (en celular, debajo del panel, 380 px). El marcador cae una vez |
-| 10 | Preguntas | Natural | Teclado desenfocado al fondo |
-| 11 | Cierre | 100vh | La cámara llega a "entrar", que se hunde al pasar por el botón |
+| 2 | Segunda edición | 210vh, los primeros 30 sobre el inicio | El video en bucle entra recortado como una tecla y crece hasta llenar la pantalla. Un botón abre el reel con sonido. Desaparece si se oculta `campana_titulo` |
+| 3 | Cómo funciona | 250vh | Vista cenital: escribe EQUIPO, RETO y ENTREGA; una tecla por integrante sale y se agrupa. La luz pasa a naranja |
+| 4 | Costo e inscripción | 150vh | El costo llena la pantalla y los pasos se unen con una línea |
+| 5 | Placa del equipo | 120vh | Las teclas forman el nombre que se escribe. No se guarda |
+| 6 | Agenda | 100vh + 50vh por hito extra | La cámara recorre los hitos, de amanecer a noche |
+| 7 | Reglas y evaluación | Según el texto + 130vh | Plano técnico con cotas; luego, columnas de teclas según el peso |
+| 8 | Premios | 150vh | Luz turquesa y podio con un color por puesto: el primer lugar se revela al final |
+| 9 | Jurado, auspiciantes, categorías, fotos | Natural | Ninguno. Solo si hay datos |
+| 10 | Sede, cómo llegar y contacto | 140vh | El mapa real ocupa toda la pantalla y el panel va encima (en celular, debajo del panel, 380 px). El marcador cae una vez |
+| 11 | Preguntas | Natural | Teclado desenfocado al fondo |
+| 12 | Cierre | 100vh | La cámara llega a "entrar", que se hunde al pasar por el botón |
 
 Una sección sin datos confirmados no aparece y la película se ajusta sola.
 
@@ -774,10 +793,10 @@ Una sección sin datos confirmados no aparece y la película se ajusta sola.
 - MapLibre con el estilo Positron de OpenFreeMap, sin clave. Se descarga solo al acercarse a la sección.
 - Los datos están en `/admin/contenido`: `direccion`, `ubicacion` (latitud, longitud) y `foto_sede`. El horario sale de las fechas del evento. Sin `ubicacion` confirmada, detrás del panel queda el dibujo de teclas en 3D.
 - `cartografia.ts` decide qué color de `globals.css` lleva cada capa. Una capa que no esté en su lista no se dibuja.
-- Las letras son Poppins en formato PBF, en `public/mapa/` (rangos 0-255, 256-511 y 8192-8447, hechos con `fontnik`). Otros caracteres se piden a OpenFreeMap en Noto Sans.
+- Las letras del mapa son Poppins en formato PBF, en `public/mapa/` (rangos 0-255, 256-511 y 8192-8447, hechos con `fontnik`). Otros caracteres se piden a OpenFreeMap en Noto Sans.
 - `next.config.ts` permite la conexión a `tiles.openfreemap.org` y a ningún otro sitio.
 - La ruta en Google Maps se abre desde la tarjeta del marcador. Si el mapa falla, el botón aparece en el panel.
-- Mientras el mapa cubre la pantalla, el 3D no se dibuja y el teclado cambia de escena sin que se vea.
+- Mientras el mapa o el video cubren la pantalla (`data-cubre`), el 3D no se dibuja y el teclado cambia de escena sin que se vea.
 - La atribución debe quedar siempre visible.
 
 `docs/PORTADA-3D.md` es la propuesta anterior y se conserva como referencia.
@@ -831,6 +850,11 @@ Frontend y backend, capas, primera migración, `.env` único y pruebas en marcha
 - [ ] Vuelta a un despliegue anterior ensayada.
 - [ ] Desde el lunes 1 de febrero solo se corrigen errores graves.
 
+### Fase 6. Evaluación con SkillProof (opcional)
+El código de este lado está hecho y apagado. Para encenderlo faltan las rutas de SkillProof (parte A de `docs/INTEGRACION-SKILLPROOF.md`), la dirección, la clave, y el texto `datos_evaluacion` aprobado por la UTA.
+- [ ] Sin las variables, `/admin/entregas` funciona como antes.
+- [ ] Un ensayo completo con repositorios de prueba: entregar, congelar, enviar y ver los resultados.
+
 ### Pruebas mínimas
 - **Unitarias:** normalizar nombre y celular, tamaño de equipo, cambios de estado, fases por fecha y límite de entrega exacto.
 - **API (pytest con PostgreSQL real):** permisos de cada ruta por rol, choques de nombre y revisión simultánea.
@@ -883,6 +907,7 @@ x-backend: &backend
     SMTP_USER: ${SMTP_USER:?}
     SMTP_PASS: ${SMTP_PASS:?}
     CORREO_REMITENTE: ${CORREO_REMITENTE:?}
+    GITHUB_TOKEN: ${GITHUB_TOKEN:-}
     TZ: America/Guayaquil
   volumes:
     - hatary_archivos:/datos/archivos
@@ -923,6 +948,9 @@ services:
   hatary-tareas:
     <<: *backend
     command: ["python", "-m", "app.tareas"]
+    environment:
+      <<: *entorno-backend
+      SKILLPROOF_CLAVE: ${SKILLPROOF_CLAVE:-}
     depends_on:
       hatary-api:
         condition: service_healthy

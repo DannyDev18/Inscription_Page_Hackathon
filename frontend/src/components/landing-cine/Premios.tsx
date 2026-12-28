@@ -49,7 +49,7 @@ export function Premios({ premios }: { premios: { titulo: string; detalle: strin
                 <dt className="overflow-hidden">
                   <span
                     data-linea
-                    className={`block ${i === 0 ? `${c.gigante} text-ambar` : "font-titulo text-3xl leading-tight uppercase lg:text-5xl"}`}
+                    className={`block ${i === 0 ? `${c.gigante} text-ambar` : "font-titulo text-3xl leading-tight lg:text-5xl"}`}
                   >
                     {titulo}
                   </span>

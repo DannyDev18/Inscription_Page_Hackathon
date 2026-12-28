@@ -179,7 +179,7 @@ export function SinGuardar({ hay }: { hay: boolean }) {
       const nuevaPestana = evento.ctrlKey || evento.metaKey || evento.shiftKey || enlace?.target === "_blank";
       if (!enlace || nuevaPestana || enlace.origin !== location.origin || enlace.hasAttribute("download")) return;
       evento.preventDefault();
-      evento.stopPropagation();
+      evento.stopImmediatePropagation();
       setDestino(enlace.pathname + enlace.search + enlace.hash);
     };
     window.addEventListener("beforeunload", alCerrar);

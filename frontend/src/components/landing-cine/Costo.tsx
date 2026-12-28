@@ -80,7 +80,7 @@ export function Costo({
       ref={zona}
       id="inscripcion"
       data-escena="inscripcion"
-      className={`${c.escena} ${c.alta} ${c.banda} bg-[linear-gradient(150deg,var(--indigo),#1c2069_70%,var(--marino))]`}
+      className={`${c.escena} ${c.alta} ${c.banda} bg-[linear-gradient(150deg,var(--indigo),var(--marino))]`}
       style={{ "--alto": "150svh", "--ancla": "46svh" } as CSSProperties}
     >
       <div className={`${c.cuadro} ${c.ventana}`}>

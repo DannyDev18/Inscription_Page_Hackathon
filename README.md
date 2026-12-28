@@ -1,8 +1,9 @@
-# Hatary Shunko Innovation
+# Hatari Shunku Innovation 2
 
 Página pública, inscripción de equipos y panel de administración de la hackatón de la Célula Académica de la FISEI (Universidad Técnica de Ambato).
 
 - Especificación: [docs/ESPECIFICACION.md](docs/ESPECIFICACION.md)
+- Evaluación del código con SkillProof, opcional: [docs/INTEGRACION-SKILLPROOF.md](docs/INTEGRACION-SKILLPROOF.md)
 - `frontend/`: Next.js, solo muestra datos.
 - `backend/`: FastAPI, contiene las reglas, los permisos y el acceso a la base.
 

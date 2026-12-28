@@ -43,7 +43,7 @@ def test_docs_visibles_en_desarrollo_y_redoc_deshabilitado(tmp_path: Path) -> No
         assert cliente.get("/api/docs").status_code == 200
         resp_openapi = cliente.get("/api/openapi.json")
         assert resp_openapi.status_code == 200
-        assert resp_openapi.json()["info"]["title"] == "Hatary Shunko Innovation"
+        assert resp_openapi.json()["info"]["title"] == "Hatari Shunku Innovation 2"
         assert cliente.get("/redoc").status_code == 404
 
 
@@ -131,5 +131,5 @@ def test_exportar_openapi_sin_entorno(tmp_path: Path) -> None:
     texto = salida.read_text(encoding="utf-8")
     assert texto.endswith("\n")
     esquema = json.loads(texto)
-    assert esquema["info"]["title"] == "Hatary Shunko Innovation"
+    assert esquema["info"]["title"] == "Hatari Shunku Innovation 2"
     assert "/api/salud" in esquema["paths"]

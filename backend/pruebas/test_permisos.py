@@ -71,6 +71,8 @@ MATRIZ: list[tuple[str, str, dict | None, set[str]]] = [
     ("POST", "/api/admin/entregas/recordar", None, OPERACION),
     ("PATCH", f"/api/admin/entregas/{ID}", {"notas": "Revisado", "revisada": True}, OPERACION),
     ("GET", f"/api/admin/entregas/{ID}/presentacion", None, OPERACION),
+    ("GET", "/api/admin/evaluacion", None, OPERACION),
+    ("POST", "/api/admin/evaluacion", {"accion": "consultar"}, OPERACION),
     # evento, seguridad, contenido, cuentas, roles y auditoria: solo admin
     ("GET", "/api/admin/evento", None, SOLO_ADMIN),
     ("PATCH", "/api/admin/evento", FECHAS, SOLO_ADMIN),
@@ -103,6 +105,8 @@ MATRIZ: list[tuple[str, str, dict | None, set[str]]] = [
     ("POST", "/api/admin/imagenes", ARCHIVO, SOLO_ADMIN),
     ("GET", "/api/admin/parametros", None, SOLO_ADMIN),
     ("PUT", "/api/admin/parametros", {"valores": {"codigo_minutos": 10}}, SOLO_ADMIN),
+    ("GET", "/api/admin/integracion", None, SOLO_ADMIN),
+    ("PUT", "/api/admin/integracion", {"valores": {"skillproof_url": ""}}, SOLO_ADMIN),
     ("GET", "/api/admin/auditoria", None, SOLO_ADMIN),
 ]
 

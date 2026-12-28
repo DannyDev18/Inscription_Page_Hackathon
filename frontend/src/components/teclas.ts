@@ -40,3 +40,47 @@ export const palabras = (nombre: string): string[][] =>
     .split(/\s+/)
     .filter(Boolean)
     .map((palabra) => [...partidor.segment(palabra.toLocaleUpperCase("es"))].map(({ segment }) => segment));
+
+/** Colores de las teclas encendidas, tomados del teclado de los afiches. */
+export const COLOR_TECLA = {
+  ambar: "#ffbe2e",
+  claro: "#fff4e3",
+  naranja: "#f0622a",
+  turquesa: "#1ba298",
+  fucsia: "#dc2f7c",
+};
+export type Tono = keyof typeof COLOR_TECLA;
+
+/** Repartidos para que dos teclas vecinas del nombre no queden iguales. Las demás van en ámbar. */
+const TONOS: Record<string, Tono> = {
+  h: "claro",
+  i: "claro",
+  espacio: "claro",
+  a: "naranja",
+  n: "naranja",
+  s: "turquesa",
+  u: "turquesa",
+  e: "turquesa",
+  r: "fucsia",
+  o: "fucsia",
+  v: "fucsia",
+};
+export const tonoDe = (id: string): Tono => TONOS[id] ?? "ambar";
+/** Sobre estos colores la letra va oscura; en los demás, clara. */
+export const conLetraOscura = (tono: Tono) => tono === "ambar" || tono === "claro";
+
+/** Un número suelto al final del nombre: la edición, que se destaca como en el logo. */
+export function separarNumero(texto: string): [string, string] {
+  const [, antes, numero] = texto.match(/^(.*\s)(\d+)$/) ?? [];
+  return numero ? [antes, numero] : [texto, ""];
+}
+
+/** El nombre en una o dos líneas de largo parecido. El número final nunca queda solo. */
+export function enLineas(nombre: string): string[] {
+  const partes = nombre.trim().split(/\s+/).filter(Boolean);
+  if (partes.length > 1 && /^\d+$/.test(partes[partes.length - 1])) partes.push(partes.splice(-2).join(" "));
+  if (partes.length < 2) return partes;
+  const cortes = partes.slice(1).map((_, i) => [partes.slice(0, i + 1).join(" "), partes.slice(i + 1).join(" ")]);
+  const largo = (lineas: string[]) => Math.max(...lineas.map((linea) => linea.length));
+  return cortes.reduce((mejor, corte) => (largo(corte) < largo(mejor) ? corte : mejor));
+}

@@ -12,6 +12,7 @@ x-backend: &backend
     SMTP_USER: ${SMTP_USER:?}
     SMTP_PASS: ${SMTP_PASS:?}
     CORREO_REMITENTE: ${CORREO_REMITENTE:?}
+    GITHUB_TOKEN: ${GITHUB_TOKEN:-}
     TZ: America/Guayaquil
   volumes:
     - hatary_archivos:/datos/archivos
@@ -52,6 +53,9 @@ services:
   hatary-tareas:
     <<: *backend
     command: ["python", "-m", "app.tareas"]
+    environment:
+      <<: *entorno-backend
+      SKILLPROOF_CLAVE: ${SKILLPROOF_CLAVE:-}
     depends_on:
       hatary-api:
         condition: service_healthy

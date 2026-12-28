@@ -142,6 +142,32 @@ test("un equipo se inscribe, paga, recibe el reto y entrega", async ({ browser }
     await expect(admin.getByText("Fechas y costo guardados.")).toHaveCount(0);
   });
 
+  await test.step("la cuenta para pagar está publicada y se cambia desde el panel", async () => {
+    await lider.goto("/");
+    const datos = lider.locator("#inscripcion");
+    await expect(datos.getByText("Banco Pichincha")).toBeVisible();
+    await expect(datos.getByText("2215466788")).toBeVisible();
+  });
+
+  await test.step("la conexión con SkillProof se cambia desde el panel y la revisa el servidor", async () => {
+    await admin.goto("/admin/seguridad");
+    const tarjeta = admin.locator("form").filter({ has: admin.getByLabel("Dirección de SkillProof") });
+    const direccion = tarjeta.getByLabel("Dirección de SkillProof");
+    await expect(direccion).toHaveValue("");
+    await direccion.fill("http://sin-cifrar.ejemplo.com");
+    await tarjeta.getByRole("button", { name: "Guardar cambios" }).click();
+    await expect(tarjeta.getByText("Escribe solo https:// y el dominio")).toBeVisible();
+    await direccion.fill("https://skillproof.ejemplo.com/");
+    await tarjeta.getByRole("button", { name: "Guardar cambios" }).click();
+    await expect(tarjeta.getByRole("status")).toHaveText("Cambios guardados.");
+    await admin.reload();
+    await expect(direccion).toHaveValue("https://skillproof.ejemplo.com");
+    // Se deja apagada, como llega de fábrica
+    await direccion.fill("");
+    await tarjeta.getByRole("button", { name: "Guardar cambios" }).click();
+    await expect(tarjeta.getByRole("status")).toHaveText("Cambios guardados.");
+  });
+
   await test.step("el admin publica los textos de cada grupo", async () => {
     const grupos: Record<string, Record<string, string[][]>> = {
       "Inscripción y pago": { formas_pago: [["Banco de prueba", "Cuenta 0001"]] },
@@ -172,6 +198,9 @@ test("un equipo se inscribe, paga, recibe el reto y entrega", async ({ browser }
     }
     await lider.goto("/reglas");
     await expect(lider.getByText("Regla de prueba dos")).toBeVisible();
+    await lider.goto("/");
+    await expect(lider.locator("#inscripcion").getByText("Banco de prueba")).toBeVisible();
+    await expect(lider.locator("#inscripcion").getByText("Cuenta 0001")).toBeVisible();
   });
 
   await test.step("el líder inscribe a su equipo", async () => {
@@ -440,6 +469,7 @@ test("un equipo se inscribe, paga, recibe el reto y entrega", async ({ browser }
       }
     }
     expect((await organiza.request.get("/api/admin/parametros")).status()).toBe(403);
+    expect((await organiza.request.get("/api/admin/integracion")).status()).toBe(403);
   });
 
   await test.step("salir cierra la sesión", async () => {

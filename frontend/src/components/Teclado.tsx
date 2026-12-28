@@ -1,9 +1,9 @@
-import { ANCHO, palabras, pulsaciones, TECLAS } from "./teclas";
+import { ANCHO, COLOR_TECLA, conLetraOscura, palabras, pulsaciones, TECLAS, tonoDe } from "./teclas";
 
 const LADO = 60;
 const HUECO = 6;
 
-/** Teclado con luz azul. `texto` deja encendidas las teclas con que se escribe. Es un adorno: no se anuncia. */
+/** El teclado de los afiches. `texto` deja encendidas las teclas con que se escribe. Es un adorno: no se anuncia. */
 export function Teclado({ texto = "", className }: { texto?: string; className?: string }) {
   const encendidas = new Set(pulsaciones(texto));
   return (
@@ -41,8 +41,8 @@ export function Teclado({ texto = "", className }: { texto?: string; className?:
                 {letra}
               </text>
               <g data-luz={id} data-encendida={encendida || undefined} opacity={encendida ? 1 : 0}>
-                <rect {...caja} className="fill-ambar" />
-                <text {...rotulo} className="fill-noche">
+                <rect {...caja} fill={COLOR_TECLA[tonoDe(id)]} />
+                <text {...rotulo} className={conLetraOscura(tonoDe(id)) ? "fill-noche" : "fill-claro"}>
                   {letra}
                 </text>
               </g>
@@ -65,7 +65,7 @@ export function Placa({ nombre }: { nombre: string }) {
               key={j}
               className={`tecla-nueva inline-flex h-11 min-w-10 items-center justify-center rounded-lg px-2 text-xl sm:h-13 sm:min-w-12 sm:text-2xl ${
                 j === 0
-                  ? "bg-ambar text-noche shadow-[0_5px_0_#a86a10]"
+                  ? "bg-ambar text-noche shadow-[0_5px_0_color-mix(in_srgb,var(--ambar)_65%,#000)]"
                   : "border border-brillo/60 bg-marino text-claro shadow-[0_5px_0_var(--indigo)]"
               }`}
             >

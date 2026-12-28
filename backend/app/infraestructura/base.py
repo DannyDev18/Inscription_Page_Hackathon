@@ -145,6 +145,18 @@ class Almacen:
     def guardar_parametro(self, clave: str, valor: int) -> None:
         self._ejecutar("update parametros set valor = :valor where clave = :clave", clave=clave, valor=valor)
 
+    def lista_integracion(self) -> list[Fila]:
+        return self._todos(
+            """select clave, valor, formato, marcador, grupo, etiqueta, ayuda, maximo
+               from integracion order by orden, clave"""
+        )
+
+    def integracion(self) -> dict[str, str]:
+        return {fila["clave"]: fila["valor"] for fila in self._todos("select clave, valor from integracion")}
+
+    def guardar_integracion(self, clave: str, valor: str) -> None:
+        self._ejecutar("update integracion set valor = :valor where clave = :clave", clave=clave, valor=valor)
+
     def contenido(self) -> list[Fila]:
         return self._todos(
             """select clave, etiqueta, formato, valor, confirmado, grupo, publico, maximo, ayuda, columnas
@@ -746,12 +758,14 @@ class Almacen:
         enlace: str | None,
         ruta: str | None,
         ahora: Any,
+        commit: str | None = None,
     ) -> str:
         return self._valor(
             """insert into entregas (equipo_id, version, repositorio_url, proyecto_url, presentacion_url,
-                                     presentacion_ruta, entregado_en)
+                                     presentacion_ruta, entregado_en, commit_sha, commit_en)
                select :id, coalesce(max(version), 0) + 1, :repositorio, cast(:proyecto as text),
-                      cast(:enlace as text), cast(:ruta as text), :ahora
+                      cast(:enlace as text), cast(:ruta as text), :ahora, cast(:commit as text),
+                      cast(:commit_en as timestamptz)
                from entregas where equipo_id = :id returning id::text""",
             id=equipo_id,
             repositorio=repositorio,
@@ -759,6 +773,8 @@ class Almacen:
             enlace=enlace,
             ruta=ruta,
             ahora=ahora,
+            commit=commit,
+            commit_en=ahora if commit else None,
         )
 
     def entregas_de(self, equipo_id: str) -> list[Fila]:
@@ -770,7 +786,11 @@ class Almacen:
     def ultimas_entregas(self) -> list[Fila]:
         return self._todos(
             f"""select distinct on (e.nombre, e.id) {ENTREGA}, e.id::text as equipo_id, e.nombre as equipo,
-                       e.codigo from entregas n join equipos e on e.id = n.equipo_id
+                       e.codigo, n.commit_sha, n.commit_error, v.estado as evaluacion_estado,
+                       v.ultimo_error as evaluacion_error, v.total as evaluacion_total,
+                       coalesce(v.criterios, '[]') as criterios, coalesce(v.alertas, '[]') as alertas
+                from entregas n join equipos e on e.id = n.equipo_id
+                left join evaluaciones v on v.entrega_id = n.id
                 order by e.nombre, e.id, n.version desc"""  # noqa: S608
         )
 
@@ -792,6 +812,216 @@ class Almacen:
 
     def ruta_presentacion(self, entrega_id: str) -> str | None:
         return self._valor("select presentacion_ruta from entregas where id = :id", id=entrega_id)
+
+    # --- Evaluación ---
+
+    def evaluacion(self) -> Fila | None:
+        return self._uno(
+            """select iniciada_en, iniciada_por::text as iniciada_por, omitir_fallidas, cerrada_en,
+                      terminada_en, enlace, ultimo_error
+               from evaluacion where id = 1"""
+        )
+
+    def por_congelar(self, cierre: Any) -> list[Fila]:
+        return self._todos(
+            """select id, repositorio_url from (
+                   select distinct on (equipo_id) id::text as id, repositorio_url, commit_en
+                   from entregas order by equipo_id, version desc
+               ) ultimas
+               where commit_en is null or commit_en < :cierre
+               order by id""",
+            cierre=cierre,
+        )
+
+    def guardar_commit(
+        self, entrega_id: str, commit: str | None, error: str | None, ahora: Any, cierre: Any
+    ) -> bool:
+        return self._hecho(
+            """update entregas
+               set commit_sha = coalesce(cast(:commit as text), commit_sha),
+                   commit_en = :ahora,
+                   commit_error = cast(:error as text)
+               where id = :id and (commit_en is null or commit_en < :cierre)
+                 and not exists (select 1 from evaluacion)""",
+            id=entrega_id,
+            commit=commit,
+            error=error,
+            ahora=ahora,
+            cierre=cierre,
+        )
+
+    def bloquear_evaluacion(self) -> None:
+        """Evita carreras al iniciar la evaluación o al cambiar la hora límite de entrega."""
+        self._ejecutar("select pg_advisory_xact_lock(7202)")
+
+    def equipos_sin_codigo(self, cierre: Any) -> list[str]:
+        filas = self._todos(
+            """select e.codigo from (
+                   select distinct on (equipo_id) equipo_id, commit_sha, commit_en
+                   from entregas order by equipo_id, version desc
+               ) ultimas
+               join equipos e on e.id = ultimas.equipo_id
+               where ultimas.commit_sha is null
+                 and (ultimas.commit_en >= :cierre or exists (select 1 from evaluacion))
+               order by e.codigo""",
+            cierre=cierre,
+        )
+        return [fila["codigo"] for fila in filas]
+
+    def conteo_evaluaciones(self) -> dict[str, int]:
+        filas = self._todos("select estado, count(*) as total from evaluaciones group by estado")
+        return {fila["estado"]: fila["total"] for fila in filas}
+
+    def crear_evaluacion(self, quien: str, ahora: Any) -> bool:
+        return self._hecho(
+            """insert into evaluacion (id, iniciada_en, iniciada_por)
+               values (1, :ahora, :quien) on conflict (id) do nothing""",
+            ahora=ahora,
+            quien=quien,
+        )
+
+    def crear_evaluaciones_pendientes(self, ahora: Any) -> int:
+        return self._ejecutar(
+            """insert into evaluaciones (entrega_id, proximo_intento)
+               select id, :ahora from (
+                   select distinct on (equipo_id) id, commit_sha
+                   from entregas order by equipo_id, version desc
+               ) ultimas
+               where commit_sha is not null""",
+            ahora=ahora,
+        ).rowcount
+
+    def reintentar_evaluaciones(self, ahora: Any) -> None:
+        self._ejecutar(
+            """update evaluaciones
+               set estado = 'pendiente', intentos = 0, proximo_intento = :ahora,
+                   ultimo_error = null, actualizado_en = :ahora
+               where estado = 'error'""",
+            ahora=ahora,
+        )
+        self._ejecutar("update evaluacion set ultimo_error = null where id = 1")
+
+    def omitir_fallidas_evaluacion(self) -> None:
+        self._ejecutar("update evaluacion set omitir_fallidas = true where id = 1")
+
+    def reabrir_consulta_evaluacion(self) -> None:
+        self._ejecutar("update evaluacion set terminada_en = null, ultimo_error = null where id = 1")
+
+    def tomar_evaluacion(self, ahora: Any) -> Fila | None:
+        """Toma una entrega pendiente lista para enviar sin bloquear a otros procesos."""
+        return self._uno(
+            """select v.entrega_id::text as entrega_id, v.intentos, e.codigo,
+                      n.repositorio_url, n.commit_sha
+               from evaluaciones v
+               join entregas n on n.id = v.entrega_id
+               join equipos e on e.id = n.equipo_id
+               where v.estado = 'pendiente'
+                 and v.proximo_intento <= :ahora
+                 and n.commit_sha is not null
+               order by v.proximo_intento, v.entrega_id
+               limit 1 for update of v skip locked""",
+            ahora=ahora,
+        )
+
+    def reservar_evaluacion(self, entrega_id: str, intentos: int, proximo: Any, ahora: Any) -> None:
+        self._ejecutar(
+            """update evaluaciones
+               set intentos = :intentos, proximo_intento = :proximo, actualizado_en = :ahora
+               where entrega_id = :id and estado = 'pendiente'""",
+            id=entrega_id,
+            intentos=intentos,
+            proximo=proximo,
+            ahora=ahora,
+        )
+
+    def registrar_envio(self, entrega_id: str, estado: str, error: str | None, ahora: Any) -> None:
+        self._ejecutar(
+            """update evaluaciones
+               set estado = :estado, ultimo_error = cast(:error as text), actualizado_en = :ahora
+               where entrega_id = :id and estado = 'pendiente'""",
+            id=entrega_id,
+            estado=estado,
+            error=error[:500] if error is not None else None,
+            ahora=ahora,
+        )
+
+    def cerrar_evaluacion(self, ahora: Any) -> None:
+        self._ejecutar(
+            """update evaluacion
+               set cerrada_en = :ahora, ultimo_error = null
+               where id = 1 and cerrada_en is null""",
+            ahora=ahora,
+        )
+
+    def error_evaluacion(self, error: str | None) -> None:
+        self._ejecutar(
+            "update evaluacion set ultimo_error = cast(:error as text) where id = 1",
+            error=error[:500] if error is not None else None,
+        )
+
+    def entregas_evaluacion(self) -> dict[str, str]:
+        filas = self._todos(
+            """select e.codigo, v.entrega_id::text as entrega_id
+               from evaluaciones v
+               join entregas n on n.id = v.entrega_id
+               join equipos e on e.id = n.equipo_id"""
+        )
+        return {fila["codigo"]: fila["entrega_id"] for fila in filas}
+
+    def guardar_resultado_evaluacion(
+        self,
+        entrega_id: str,
+        estado: str,
+        error: str | None,
+        total: float | None,
+        criterios: list[Fila],
+        alertas: list[Fila] | None,
+        ahora: Any,
+    ) -> None:
+        self._ejecutar(
+            """update evaluaciones
+               set estado = :estado,
+                   ultimo_error = cast(:error as text),
+                   total = cast(:total as numeric(4,1)),
+                   criterios = cast(:criterios as jsonb),
+                   alertas = coalesce(cast(:alertas as jsonb), alertas),
+                   actualizado_en = :ahora
+               where entrega_id = :id""",
+            id=entrega_id,
+            estado=estado,
+            error=error[:500] if error is not None else None,
+            total=round(total, 1) if total is not None else None,
+            criterios=json.dumps(criterios),
+            alertas=json.dumps(alertas) if alertas is not None else None,
+            ahora=ahora,
+        )
+
+    def guardar_alertas_evaluacion(self, entrega_id: str, alertas: list[Fila], ahora: Any) -> None:
+        self._ejecutar(
+            """update evaluaciones
+               set alertas = cast(:alertas as jsonb), actualizado_en = :ahora
+               where entrega_id = :id""",
+            id=entrega_id,
+            alertas=json.dumps(alertas),
+            ahora=ahora,
+        )
+
+    def actualizar_estado_evaluacion(
+        self, enlace: str | None, terminar: bool, error: str | None, ahora: Any
+    ) -> None:
+        self._ejecutar(
+            """update evaluacion
+               set enlace = coalesce(cast(:enlace as text), enlace),
+                   terminada_en = case when :terminar
+                                       then cast(:ahora as timestamptz)
+                                       else terminada_en end,
+                   ultimo_error = cast(:error as text)
+               where id = 1 and cerrada_en is not null and terminada_en is null""",
+            enlace=enlace,
+            terminar=terminar,
+            error=error,
+            ahora=ahora,
+        )
 
     # --- Correos y bitácora ---
 
@@ -906,18 +1136,20 @@ class Almacen:
         return self._todos(
             """select b.id, b.accion, b.entidad, b.creado_en, b.detalle, o.nombre as quien,
                       count(*) over () as encontrados,
-                      coalesce(e.codigo || ' ' || e.nombre, c.nombre, t.etiqueta, p.descripcion, r.nombre,
-                               a.titulo) as sobre
+                      coalesce(e.codigo || ' ' || e.nombre, c.nombre, t.etiqueta, p.descripcion, i.etiqueta,
+                               r.nombre, a.titulo) as sobre
                from bitacora b
                left join organizadores o on o.id = b.organizador_id
                left join equipos e on e.id = b.equipo_id
                left join organizadores c on b.entidad = 'organizador' and c.id::text = b.entidad_id
                left join contenido t on b.entidad = 'contenido' and t.clave = b.entidad_id
                left join parametros p on b.entidad = 'parametro' and p.clave = b.entidad_id
+               left join integracion i on b.entidad = 'integracion' and i.clave = b.entidad_id
                left join roles r on b.entidad = 'rol' and r.id = b.entidad_id
                left join avisos a on b.entidad = 'aviso' and a.id::text = b.entidad_id
                where concat_ws(' ', o.nombre, o.correo, replace(b.accion, '_', ' '), e.codigo, e.nombre,
-                               c.nombre, t.etiqueta, p.descripcion, r.nombre, a.titulo) ilike :patron
+                               c.nombre, t.etiqueta, p.descripcion, i.etiqueta, r.nombre,
+                               a.titulo) ilike :patron
                order by b.id desc limit :limite offset :desde""",
             patron=_patron(buscar),
             limite=limite,

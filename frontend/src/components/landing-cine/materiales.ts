@@ -1,14 +1,14 @@
 import * as THREE from "three";
-import { TECLAS } from "@/components/teclas";
+import { COLOR_TECLA, TECLAS, type Tono } from "@/components/teclas";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
 export const COLORES = {
-  noche: new THREE.Color("#070b23"),
-  marino: new THREE.Color("#0e1644"),
-  indigo: new THREE.Color("#2832ae"),
-  brillo: new THREE.Color("#7c89ff"),
-  ambar: new THREE.Color("#fab13e"),
-  claro: new THREE.Color("#fcfbf7"),
+  noche: new THREE.Color("#220b45"),
+  marino: new THREE.Color("#2f1160"),
+  indigo: new THREE.Color("#5a1e9e"),
+  brillo: new THREE.Color("#b794ff"),
+  ambar: new THREE.Color("#ffbe2e"),
+  claro: new THREE.Color("#fff4e3"),
 };
 
 export const EXPOSICION = 1.15;
@@ -40,6 +40,21 @@ const EXACTOS = {
   brillo: antesDeAces(COLORES.brillo),
   ambar: antesDeAces(COLORES.ambar),
 };
+
+/** Color de cada tecla encendida, listo para el shader. */
+export const TONOS_3D = Object.fromEntries(
+  // La clara va más apagada: a plena luz brilla y se come su letra
+  Object.entries(COLOR_TECLA).map(([tono, color]) => [tono, antesDeAces(new THREE.Color(color), tono === "claro" ? 0.82 : 1)]),
+) as Record<Tono, THREE.Color>;
+
+/** La luz de la escena. Es morada, y pasa a naranja en el reto y a turquesa en los premios. */
+const LUZ = { indigo: EXACTOS.indigo.clone(), brillo: EXACTOS.brillo.clone() };
+const NARANJA = { indigo: antesDeAces(new THREE.Color("#c93a0c")), brillo: antesDeAces(new THREE.Color("#ffa97a")) };
+const TURQUESA = { indigo: antesDeAces(new THREE.Color("#00696f")), brillo: antesDeAces(new THREE.Color("#7fd9cf")) };
+export function tenir(naranja: number, turquesa: number) {
+  for (const cual of ["indigo", "brillo"] as const)
+    LUZ[cual].copy(EXACTOS[cual]).lerp(NARANJA[cual], naranja).lerp(TURQUESA[cual], turquesa);
+}
 
 /** Caja biselada que el shader estira hasta el tamaño de cada tecla sin deformar el bisel. */
 export function cajaBiselada(lado: number, alto: number, radio: number, segmentos: number, estrecha = 0) {
@@ -85,7 +100,7 @@ export class Letras {
     const CELDA = this.celda;
     const { width, height } = this.lienzo;
     const c = this.lienzo.getContext("2d")!;
-    c.font = `600 ${CELDA * 0.69}px ${this.familia}`;
+    c.font = `800 ${CELDA * 0.69}px ${this.familia}`;
     const ancho = Math.min(width, Math.max(CELDA, Math.ceil(c.measureText(rotulo).width) + CELDA * 0.19));
     if (this.x + ancho > width) {
       this.x = 0;
@@ -120,16 +135,15 @@ const ESTIRADO = /* glsl */ `transformed += sign(position) * (aTam - uBase) * 0.
 /** Plástico mate de las teclas, o satinado de la carcasa. Un solo material: estirar, letra, luz y modo plano. */
 export function materialCaja(base: THREE.Vector3, uniformes: Uniformes, esTecla: boolean) {
   const material = new THREE.MeshStandardMaterial({
-    color: esTecla ? "#1a2252" : "#131a44",
+    color: esTecla ? "#33186a" : "#1d0a3d",
     roughness: esTecla ? 0.52 : 0.32,
     metalness: esTecla ? 0 : 0.25,
   });
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniformes, {
       uBase: { value: base },
-      uAmbar: { value: EXACTOS.ambar },
-      uBrillo: { value: EXACTOS.brillo },
-      uIndigo: { value: EXACTOS.indigo },
+      uBrillo: { value: LUZ.brillo },
+      uIndigo: { value: LUZ.indigo },
       uNoche: { value: EXACTOS.noche },
       uClaro: { value: COLORES.claro },
     });
@@ -139,18 +153,20 @@ export function materialCaja(base: THREE.Vector3, uniformes: Uniformes, esTecla:
         `#include <common>
         ${ESTIRAR}
         attribute vec4 aSitio;
-        attribute vec4 aLuz; // ámbar, fría, tinta de la letra, alto de la letra
+        attribute vec4 aLuz; // encendida, fría, tinta de la letra, alto de la letra
+        attribute vec4 aTono; // color encendido, y 1 si la letra va oscura
         varying vec3 vCaja;
         varying vec3 vTam;
         varying vec3 vCara;
         varying vec4 vSitio;
-        varying vec4 vLuz;`,
+        varying vec4 vLuz;
+        varying vec4 vTono;`,
       )
       .replace(
         "#include <begin_vertex>",
         `#include <begin_vertex>
         ${ESTIRADO}
-        vCaja = transformed; vTam = aTam; vCara = normal; vSitio = aSitio; vLuz = aLuz;`,
+        vCaja = transformed; vTam = aTam; vCara = normal; vSitio = aSitio; vLuz = aLuz; vTono = aTono;`,
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(
@@ -158,12 +174,13 @@ export function materialCaja(base: THREE.Vector3, uniformes: Uniformes, esTecla:
         `#include <common>
         uniform float uPlano, uResplandor;
         uniform sampler2D uLetras;
-        uniform vec3 uAmbar, uBrillo, uIndigo, uNoche, uClaro;
+        uniform vec3 uBrillo, uIndigo, uNoche, uClaro;
         varying vec3 vCaja;
         varying vec3 vTam;
         varying vec3 vCara;
         varying vec4 vSitio;
         varying vec4 vLuz;
+        varying vec4 vTono;
         float letra() {
           if (vCara.y < 0.6 || vLuz.z < 0.01) return 0.0;
           vec2 tam = vec2(vLuz.w * vSitio.z / vSitio.w, vLuz.w) * 1.45;
@@ -176,11 +193,12 @@ export function materialCaja(base: THREE.Vector3, uniformes: Uniformes, esTecla:
         "#include <color_fragment>",
         `#include <color_fragment>
         float tinta = letra();
-        float ambar = clamp(vLuz.x, 0.0, 1.0);
+        float encendido = clamp(vLuz.x, 0.0, 1.0);
+        vec3 trazoLetra = mix(uClaro, uNoche, vTono.a);
         ${
           esTecla
-            ? `diffuseColor.rgb = mix(diffuseColor.rgb, uAmbar * 0.3, ambar);
-               diffuseColor.rgb = mix(diffuseColor.rgb, mix(uClaro, uNoche * 0.5, ambar), tinta);`
+            ? `diffuseColor.rgb = mix(diffuseColor.rgb, vTono.rgb * 0.3, encendido);
+               diffuseColor.rgb = mix(diffuseColor.rgb, mix(uClaro, trazoLetra * 0.5, encendido), tinta);`
             : ""
         }`,
       )
@@ -190,9 +208,9 @@ export function materialCaja(base: THREE.Vector3, uniformes: Uniformes, esTecla:
         float alto = clamp(vCaja.y / vTam.y + 0.5, 0.0, 1.0);
         ${
           esTecla
-            ? `// La luz índigo sale de entre las teclas: más fuerte abajo
-               totalEmissiveRadiance += uIndigo * pow(max(1.0 - alto, 0.0), 1.6) * 1.1 * uResplandor * (1.0 - ambar);
-               totalEmissiveRadiance += uClaro * tinta * 0.35 * (1.0 - ambar);`
+            ? `// La luz sale de entre las teclas: más fuerte abajo
+               totalEmissiveRadiance += uIndigo * pow(max(1.0 - alto, 0.0), 1.6) * 1.1 * uResplandor * (1.0 - encendido);
+               totalEmissiveRadiance += uClaro * tinta * 0.35 * (1.0 - encendido);`
             : ""
         }`,
       )
@@ -200,13 +218,13 @@ export function materialCaja(base: THREE.Vector3, uniformes: Uniformes, esTecla:
         "#include <opaque_fragment>",
         `${
           esTecla
-            ? `// El color encendido sustituye al de la tecla en vez de sumarse: así la luz azul no lo vuelve rosado.
+            ? `// El color encendido sustituye al de la tecla en vez de sumarse: así la luz de la escena no lo mancha.
                // Del sombreado solo se conserva cuánto claro u oscuro hay
                float claridad = dot(outgoingLight, vec3(0.3, 0.55, 0.15));
                vec3 fria = mix(uIndigo, uBrillo, clamp(claridad * 1.6, 0.0, 0.6));
-               outgoingLight = mix(outgoingLight, mix(fria, uClaro * 0.9, tinta), clamp(vLuz.y, 0.0, 1.0) * 0.8 * (1.0 - ambar));
-               vec3 encendida = uAmbar * (0.66 + clamp(claridad * 1.1, 0.0, 0.5)) * (0.86 + 0.14 * alto);
-               outgoingLight = mix(outgoingLight, mix(encendida, uNoche, tinta), smoothstep(0.0, 1.0, ambar));`
+               outgoingLight = mix(outgoingLight, mix(fria, uClaro * 0.9, tinta), clamp(vLuz.y, 0.0, 1.0) * 0.8 * (1.0 - encendido));
+               vec3 encendida = vTono.rgb * (0.66 + clamp(claridad * 1.1, 0.0, 0.5)) * (0.86 + 0.14 * alto);
+               outgoingLight = mix(outgoingLight, mix(encendida, trazoLetra, tinta), smoothstep(0.0, 1.0, encendido));`
             : ""
         }
         // Plano técnico: solo aristas y vértices
@@ -216,7 +234,7 @@ export function materialCaja(base: THREE.Vector3, uniformes: Uniformes, esTecla:
         float grueso = fwidth(arista) * 1.2;
         float linea = 1.0 - smoothstep(0.055, 0.055 + grueso, arista);
         float punto = 1.0 - smoothstep(0.1, 0.13, vertice);
-        vec3 trazo = mix(uNoche, uIndigo, 0.12) + uBrillo * (linea * 0.85 + punto * 1.4 + tinta * 0.7) + uAmbar * ambar * 0.4;
+        vec3 trazo = mix(uNoche, uIndigo, 0.12) + uBrillo * (linea * 0.85 + punto * 1.4 + tinta * 0.7) + vTono.rgb * encendido * 0.4;
         outgoingLight = mix(outgoingLight, trazo, uPlano);
         #include <opaque_fragment>`,
       );
@@ -242,7 +260,7 @@ const FINAL = /* glsl */ `
   #include <colorspace_fragment>
 `;
 
-/** Fondo noche con resplandor índigo. Cambia de color sin cortes entre escenas. */
+/** Fondo noche con el resplandor de la escena. Cambia de color sin cortes entre escenas. */
 export const materialFondo = () =>
   new THREE.ShaderMaterial({
     depthTest: false,
@@ -255,8 +273,8 @@ export const materialFondo = () =>
       uAspecto: { value: 1 },
       cNoche: { value: EXACTOS.noche },
       cMarino: { value: EXACTOS.marino },
-      cIndigo: { value: EXACTOS.indigo },
-      cBrillo: { value: EXACTOS.brillo },
+      cIndigo: { value: LUZ.indigo },
+      cBrillo: { value: LUZ.brillo },
       cAmbar: { value: EXACTOS.ambar },
     },
     vertexShader: `varying vec2 vP; void main(){ vP = position.xy; gl_Position = vec4(position.xy, 1.0, 1.0); }`,
@@ -280,7 +298,7 @@ export const materialFondo = () =>
       }`,
   });
 
-/** Luz que escapa entre las teclas: índigo siempre, ámbar junto a las encendidas. */
+/** Luz que escapa entre las teclas: la de la escena siempre, y la de cada tecla encendida a su lado. */
 export const materialResplandor = (mapaLuz: THREE.Texture) =>
   new THREE.ShaderMaterial({
     transparent: true,
@@ -289,19 +307,18 @@ export const materialResplandor = (mapaLuz: THREE.Texture) =>
     uniforms: {
       uMapa: { value: mapaLuz },
       uFuerza: { value: 0 },
-      cIndigo: { value: EXACTOS.indigo },
-      cBrillo: { value: EXACTOS.brillo },
-      cAmbar: { value: EXACTOS.ambar },
+      cIndigo: { value: LUZ.indigo },
+      cBrillo: { value: LUZ.brillo },
     },
     vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: /* glsl */ `
       varying vec2 vUv;
       uniform sampler2D uMapa;
       uniform float uFuerza;
-      uniform vec3 cIndigo, cBrillo, cAmbar;
+      uniform vec3 cIndigo, cBrillo;
       void main(){
-        vec4 l = texture2D(uMapa, vUv);
-        vec3 c = (cIndigo * 0.75 + cBrillo * l.g * 0.4) * (1.0 - l.r) + cAmbar * l.r * 0.9;
+        vec4 l = texture2D(uMapa, vUv); // color de la tecla encendida y, en alfa, la luz fría
+        vec3 c = (cIndigo * 0.75 + cBrillo * l.a * 0.4) * (1.0 - max(l.r, max(l.g, l.b))) + l.rgb * 1.2;
         gl_FragColor = vec4(c * uFuerza, 1.0);
         ${FINAL}
       }`,
@@ -315,7 +332,7 @@ export const materialPiso = () =>
     uniforms: {
       uFuerza: { value: 1 },
       uTam: { value: new THREE.Vector2(8, 3) },
-      cIndigo: { value: EXACTOS.indigo },
+      cIndigo: { value: LUZ.indigo },
       cNoche: { value: EXACTOS.noche },
     },
     vertexShader: `varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,

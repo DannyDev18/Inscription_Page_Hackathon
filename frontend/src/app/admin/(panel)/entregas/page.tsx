@@ -16,9 +16,10 @@ export default async function PaginaEntregas({
   const filtro = esFiltro(ver) ? ver : undefined;
 
   const api = await apiServidor();
-  const [entregas, resumen] = await Promise.all([
+  const [entregas, resumen, evaluacion] = await Promise.all([
     api.GET("/api/admin/entregas"),
     api.GET("/api/admin/entregas/resumen"),
+    api.GET("/api/admin/evaluacion"),
   ]);
 
   if (!entregas.data || !resumen.data) {
@@ -30,5 +31,5 @@ export default async function PaginaEntregas({
     );
   }
 
-  return <ListaEntregas entregas={entregas.data} resumen={resumen.data} ver={filtro} />;
+  return <ListaEntregas entregas={entregas.data} resumen={resumen.data} evaluacion={evaluacion.data} ver={filtro} />;
 }

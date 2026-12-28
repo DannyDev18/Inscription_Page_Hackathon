@@ -20,6 +20,56 @@
         "title": "Aceptacion",
         "type": "object"
       },
+      "AjusteIntegracion": {
+        "properties": {
+          "ayuda": {
+            "title": "Ayuda",
+            "type": "string"
+          },
+          "clave": {
+            "title": "Clave",
+            "type": "string"
+          },
+          "etiqueta": {
+            "title": "Etiqueta",
+            "type": "string"
+          },
+          "formato": {
+            "enum": [
+              "direccion",
+              "ruta",
+              "lista",
+              "estados",
+              "textos"
+            ],
+            "title": "Formato",
+            "type": "string"
+          },
+          "grupo": {
+            "title": "Grupo",
+            "type": "string"
+          },
+          "maximo": {
+            "title": "Maximo",
+            "type": "integer"
+          },
+          "valor": {
+            "title": "Valor",
+            "type": "string"
+          }
+        },
+        "required": [
+          "clave",
+          "valor",
+          "formato",
+          "grupo",
+          "etiqueta",
+          "ayuda",
+          "maximo"
+        ],
+        "title": "AjusteIntegracion",
+        "type": "object"
+      },
       "Alcance": {
         "description": "Cuántos equipos leerán el aviso; cada uno recibe un solo correo, en el del líder.",
         "properties": {
@@ -37,6 +87,34 @@
           "confirmados"
         ],
         "title": "Alcance",
+        "type": "object"
+      },
+      "AlertaCodigo": {
+        "properties": {
+          "codigo": {
+            "title": "Codigo",
+            "type": "string"
+          },
+          "puntaje": {
+            "title": "Puntaje",
+            "type": "number"
+          },
+          "senal": {
+            "title": "Senal",
+            "type": "string"
+          },
+          "texto": {
+            "title": "Texto",
+            "type": "string"
+          }
+        },
+        "required": [
+          "codigo",
+          "senal",
+          "puntaje",
+          "texto"
+        ],
+        "title": "AlertaCodigo",
         "type": "object"
       },
       "ArchivoReto": {
@@ -664,6 +742,41 @@
         "title": "CrearClave",
         "type": "object"
       },
+      "CriterioEvaluado": {
+        "properties": {
+          "motivo": {
+            "title": "Motivo",
+            "type": "string"
+          },
+          "nombre": {
+            "title": "Nombre",
+            "type": "string"
+          },
+          "nota": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nota"
+          },
+          "peso": {
+            "title": "Peso",
+            "type": "number"
+          }
+        },
+        "required": [
+          "nombre",
+          "peso",
+          "nota",
+          "motivo"
+        ],
+        "title": "CriterioEvaluado",
+        "type": "object"
+      },
       "Cuenta": {
         "properties": {
           "activo": {
@@ -1077,6 +1190,24 @@
         "title": "EntradaEquipo",
         "type": "object"
       },
+      "EntradaIntegracion": {
+        "properties": {
+          "valores": {
+            "additionalProperties": {
+              "maxLength": 2000,
+              "type": "string"
+            },
+            "maxProperties": 20,
+            "title": "Valores",
+            "type": "object"
+          }
+        },
+        "required": [
+          "valores"
+        ],
+        "title": "EntradaIntegracion",
+        "type": "object"
+      },
       "EntradaParametros": {
         "properties": {
           "valores": {
@@ -1267,10 +1398,47 @@
         "type": "object"
       },
       "EntregaAdmin": {
+        "description": "Lo del código y la evaluación solo lo ve la organización: no va en Entrega, que es la del líder.",
         "properties": {
+          "alertas": {
+            "items": {
+              "$ref": "#/components/schemas/AlertaCodigo"
+            },
+            "title": "Alertas",
+            "type": "array"
+          },
           "codigo": {
             "title": "Codigo",
             "type": "string"
+          },
+          "commit_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commit Error"
+          },
+          "commit_sha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commit Sha"
+          },
+          "criterios": {
+            "items": {
+              "$ref": "#/components/schemas/CriterioEvaluado"
+            },
+            "title": "Criterios",
+            "type": "array"
           },
           "entregado_en": {
             "format": "date-time",
@@ -1284,6 +1452,45 @@
           "equipo_id": {
             "title": "Equipo Id",
             "type": "string"
+          },
+          "evaluacion_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evaluacion Error"
+          },
+          "evaluacion_estado": {
+            "anyOf": [
+              {
+                "enum": [
+                  "pendiente",
+                  "enviada",
+                  "calificada",
+                  "error"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evaluacion Estado"
+          },
+          "evaluacion_total": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evaluacion Total"
           },
           "id": {
             "title": "Id",
@@ -1359,7 +1566,14 @@
           "equipo",
           "codigo",
           "revisado_en",
-          "notas"
+          "notas",
+          "commit_sha",
+          "commit_error",
+          "evaluacion_estado",
+          "evaluacion_error",
+          "evaluacion_total",
+          "criterios",
+          "alertas"
         ],
         "title": "EntregaAdmin",
         "type": "object"
@@ -1473,6 +1687,125 @@
           "codigo"
         ],
         "title": "EquipoSinEntrega",
+        "type": "object"
+      },
+      "EvaluacionAdmin": {
+        "properties": {
+          "activa": {
+            "title": "Activa",
+            "type": "boolean"
+          },
+          "calificadas": {
+            "title": "Calificadas",
+            "type": "integer"
+          },
+          "cerrada_en": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cerrada En"
+          },
+          "enlace": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enlace"
+          },
+          "enviadas": {
+            "title": "Enviadas",
+            "type": "integer"
+          },
+          "fallidas": {
+            "title": "Fallidas",
+            "type": "integer"
+          },
+          "iniciada_en": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Iniciada En"
+          },
+          "omitir_fallidas": {
+            "title": "Omitir Fallidas",
+            "type": "boolean"
+          },
+          "pendientes": {
+            "title": "Pendientes",
+            "type": "integer"
+          },
+          "plazo_cerrado": {
+            "title": "Plazo Cerrado",
+            "type": "boolean"
+          },
+          "por_congelar": {
+            "title": "Por Congelar",
+            "type": "integer"
+          },
+          "sin_codigo": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sin Codigo",
+            "type": "array"
+          },
+          "terminada_en": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Terminada En"
+          },
+          "ultimo_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ultimo Error"
+          }
+        },
+        "required": [
+          "activa",
+          "plazo_cerrado",
+          "por_congelar",
+          "sin_codigo",
+          "pendientes",
+          "enviadas",
+          "calificadas",
+          "fallidas",
+          "omitir_fallidas",
+          "iniciada_en",
+          "cerrada_en",
+          "terminada_en",
+          "enlace",
+          "ultimo_error"
+        ],
+        "title": "EvaluacionAdmin",
         "type": "object"
       },
       "EventoPublico": {
@@ -1902,6 +2235,25 @@
           "lider_celular"
         ],
         "title": "NuevoEquipo",
+        "type": "object"
+      },
+      "OrdenEvaluacion": {
+        "properties": {
+          "accion": {
+            "enum": [
+              "iniciar",
+              "reintentar",
+              "continuar",
+              "consultar"
+            ],
+            "title": "Accion",
+            "type": "string"
+          }
+        },
+        "required": [
+          "accion"
+        ],
+        "title": "OrdenEvaluacion",
         "type": "object"
       },
       "Parametro": {
@@ -2547,7 +2899,7 @@
     }
   },
   "info": {
-    "title": "Hatary Shunko Innovation",
+    "title": "Hatari Shunku Innovation 2",
     "version": "0.1.0"
   },
   "openapi": "3.1.0",
@@ -3520,6 +3872,59 @@
         ]
       }
     },
+    "/api/admin/evaluacion": {
+      "get": {
+        "operationId": "ver_evaluacion_api_admin_evaluacion_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluacionAdmin"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Ver Evaluacion",
+        "tags": [
+          "administración"
+        ]
+      },
+      "post": {
+        "operationId": "ordenar_evaluacion_api_admin_evaluacion_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrdenEvaluacion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ordenar Evaluacion",
+        "tags": [
+          "administración"
+        ]
+      }
+    },
     "/api/admin/evento": {
       "get": {
         "operationId": "ver_evento_api_admin_evento_get",
@@ -3624,6 +4029,63 @@
           }
         },
         "summary": "Subir Imagen",
+        "tags": [
+          "administración"
+        ]
+      }
+    },
+    "/api/admin/integracion": {
+      "get": {
+        "operationId": "listar_integracion_api_admin_integracion_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AjusteIntegracion"
+                  },
+                  "title": "Response Listar Integracion Api Admin Integracion Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Listar Integracion",
+        "tags": [
+          "administración"
+        ]
+      },
+      "put": {
+        "operationId": "guardar_integracion_api_admin_integracion_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntradaIntegracion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Guardar Integracion",
         "tags": [
           "administración"
         ]

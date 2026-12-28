@@ -2,7 +2,7 @@
 
 import { type CSSProperties, type ReactNode, useRef } from "react";
 import { Teclado } from "@/components/Teclado";
-import { pulsaciones, TECLAS } from "@/components/teclas";
+import { enLineas, pulsaciones, separarNumero, TECLAS } from "@/components/teclas";
 import c from "./cine.module.css";
 import { alListo, estado } from "./estado";
 import { animar, conCine, gsap, useGSAP } from "./movimiento";
@@ -13,18 +13,16 @@ const SALTAN = ["wheel", "touchmove", "pointerdown", "keydown"] as const;
 
 type Props = {
   nombre: string;
-  partes: string[];
-  aMano: string | null;
   antetitulo?: string;
   lema?: string;
   children: ReactNode;
 };
 
 /** Primera pantalla: se anima sola al cargar. El texto y el botón están desde el primer momento. */
-export function Hero({ nombre, partes, aMano, antetitulo, lema, children }: Props) {
+export function Hero({ nombre, antetitulo, lema, children }: Props) {
   const zona = useRef<HTMLElement>(null);
-  const escribe = partes.join(" ");
-  let n = 0;
+  const lineas = enLineas(nombre);
+  const escribe = lineas.join(" ");
 
   useGSAP(
     (_, seguro) => {
@@ -42,7 +40,6 @@ export function Hero({ nombre, partes, aMano, antetitulo, lema, children }: Prop
         entrada.forEach((tecla) => Object.assign(tecla, { h: 0, l: 0 }));
 
         gsap.set(letras, { opacity: 0.2 });
-        gsap.set("[data-mano]", { "--trazo": 0 });
         gsap.set("[data-encendida]", { opacity: 0 });
 
         const linea = gsap.timeline({ paused: true });
@@ -69,7 +66,6 @@ export function Hero({ nombre, partes, aMano, antetitulo, lema, children }: Prop
             .fromTo(destino, { yPercent: 0 }, { yPercent: 3, duration: 0.06, repeat: 1, yoyo: true }, t);
         });
         linea
-          .to("[data-mano]", { "--trazo": 1, duration: 0.6, ease: "power1.inOut" }, 1.8)
           .to(intro, { cerca: 0, duration: 1, ease: "power2.inOut" }, 1.75)
           .from("[data-entra]", { y: -12, opacity: 0.75, duration: 0.55, stagger: 0.06, ease: "power3.out" }, 2.1)
           .from("[data-accion]", { scale: 0.96, duration: 0.5, ease: "back.out(3)", clearProps: "transform" }, 2.2);
@@ -129,32 +125,29 @@ export function Hero({ nombre, partes, aMano, antetitulo, lema, children }: Prop
         className={`${c.cuadro} ${c.banda} isolate justify-start! gap-4 overflow-hidden bg-[radial-gradient(70%_80%_at_85%_75%,var(--indigo),transparent_75%),linear-gradient(160deg,var(--noche)_20%,var(--marino))] pt-[4.6rem]! pb-6! sm:pb-10!`}
       >
         <div data-sale>
-          {antetitulo && <p className="espaciado text-xs sm:text-base lg:text-xl">{antetitulo}</p>}
+          {antetitulo && <p className="font-semibold sm:text-xl lg:text-2xl">{antetitulo}</p>}
           <h1
             aria-label={nombre}
-            className="relative mt-1"
-            style={{ "--largo": escribe.length, "--palabra": Math.max(...partes.map((p) => p.length)) } as CSSProperties}
+            className={`${c.titulo} mt-2`}
+            style={{ "--linea": Math.max(...lineas.map((linea) => linea.length)) } as CSSProperties}
           >
-            <span aria-hidden="true" className={`${c.titulo} block`}>
-              {partes.map((parte, i) => (
-                <span key={i} className={c.palabra}>
-                  {[...parte].map((letra, j) => (
-                    <span key={j} data-letra className={c.letra} style={{ "--i": n++ } as CSSProperties}>
+            {lineas.map((linea, i) => {
+              const [palabras, numero] = separarNumero(linea);
+              return (
+                <span key={i} aria-hidden="true" className="block whitespace-nowrap">
+                  {[...palabras, ...numero].map((letra, j) => (
+                    <span key={j} data-letra={letra === " " ? undefined : ""} className={`${c.letra} ${j < [...palabras].length ? "" : "text-ambar"}`}>
                       {letra}
                     </span>
-                  ))}{" "}
+                  ))}
+                  {numero && <span className={c.cursor} />}
                 </span>
-              ))}
-            </span>
-            {aMano && (
-              <span aria-hidden="true" data-mano className={`manuscrito ${c.mano}`}>
-                {aMano}
-              </span>
-            )}
+              );
+            })}
           </h1>
         </div>
         {lema && (
-          <p data-sale className="espaciado relative z-10 -mt-2 text-xs sm:-mt-4 sm:text-base lg:text-lg">
+          <p data-sale className="relative z-10 font-semibold sm:text-xl lg:text-2xl">
             <span data-entra className="block">
               {lema}
             </span>

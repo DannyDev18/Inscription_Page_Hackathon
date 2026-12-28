@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Boton } from "./Boton";
@@ -7,7 +8,7 @@ import c from "./cine.module.css";
 import { gsap, useGSAP } from "./movimiento";
 
 /** Menú fijo: transparente al inicio, compacto después, con la sección activa y el avance de la página. */
-export function Menu({ nombre, enlaces, accion }: { nombre: string; enlaces: [string, string][]; accion?: [string, string] }) {
+export function Menu({ enlaces, accion }: { enlaces: [string, string][]; accion?: [string, string] }) {
   const [compacto, setCompacto] = useState(false);
   const [oculto, setOculto] = useState(false);
   const [activa, setActiva] = useState("");
@@ -56,11 +57,12 @@ export function Menu({ nombre, enlaces, accion }: { nombre: string; enlaces: [st
     <>
       <header className={c.menu} data-compacto={compacto || undefined} data-oculto={oculto || undefined}>
         <nav aria-label="Principal" className="flex items-center gap-x-5 px-5 py-3 sm:px-10 lg:px-16 xl:gap-x-7">
+          {/* Donde no caben los dos, al bajar cede su sitio a la inscripción */}
           <a
             href="#inicio"
-            className={`font-titulo mr-auto inline-flex min-h-11 items-center text-lg uppercase transition-opacity max-sm:hidden min-[900px]:max-xl:hidden ${compacto ? "" : "invisible opacity-0"}`}
+            className={`mr-auto inline-flex min-h-11 shrink-0 items-center ${accion && compacto ? "max-sm:hidden min-[900px]:max-xl:hidden" : ""}`}
           >
-            {nombre}
+            <Image src="/marca/fisei.webp" alt="FISEI, Célula Académica: ir al inicio" width={683} height={207} unoptimized loading="eager" className="h-8 w-auto sm:h-9" />
           </a>
           <div className="hidden items-center gap-x-5 min-[900px]:max-xl:mr-auto min-[900px]:flex min-[900px]:max-xl:gap-x-4 min-[900px]:max-xl:text-sm xl:gap-x-7">
             {lista("")}
@@ -99,7 +101,7 @@ export function Menu({ nombre, enlaces, accion }: { nombre: string; enlaces: [st
           >
             Cerrar
           </button>
-          <nav aria-label="Secciones" className="font-titulo my-auto flex flex-col items-start py-6 text-4xl uppercase">
+          <nav aria-label="Secciones" className="font-titulo my-auto flex flex-col items-start py-6 text-4xl">
             {lista("py-1")}
           </nav>
           <div className="flex flex-wrap gap-4">

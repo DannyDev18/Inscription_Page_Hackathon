@@ -8,6 +8,36 @@ Guía paso a paso para que las entregas de la hackatón se analicen en [SkillPro
 
 **Base revisada:** Hatary en `4295c0a` y SkillProof en `9c76fc7`, el 23 de diciembre de 2026. Si alguno cambió, comprueba los nombres antes de editar.
 
+### Estado al 28 de diciembre de 2026
+
+**La parte B está hecha y apagada.** Hatary funciona igual que antes hasta que se cumpla todo esto:
+
+1. SebasTix02 da permiso y acepta el *pull request* con la parte A.
+2. Un admin escribe la dirección en **Seguridad y límites → Conexión con SkillProof**.
+3. `SKILLPROOF_CLAVE` está en Dokploy.
+4. `repositorio_github` está en 1, en la misma pantalla.
+5. La UTA aprueba el texto `datos_evaluacion` y se publica desde **Contenido**.
+
+**Nada de lo acordado está fijo en el código.** Vive en la base y se cambia en `/admin/seguridad`, sin desplegar:
+
+| Tabla | Qué guarda |
+|---|---|
+| `integracion` | Dirección, las cuatro rutas, equivalencia de estados, estados finales, errores que no se reintentan y textos de las alertas |
+| `parametros`, grupo «Evaluación del código» | Exigir GitHub, intentos, espera entre intentos y tiempo de respuesta de SkillProof y GitHub |
+
+Si el *pull request* cambia una ruta, un estado o un código de error, basta con editarlo ahí. Solo harían falta cambios de código si cambian los nombres de los campos del JSON de la sección 3 (`infraestructura/skillproof.py` y `dominio/evaluacion.py`).
+
+La clave es la excepción: es un secreto, así que no va en la base ni en el panel. Solo la recibe `hatary-tareas`.
+
+**Diferencias con los pasos de la parte B.** Manda el código, no los fragmentos de abajo:
+- `SKILLPROOF_URL` ya no es una variable de entorno. La reemplaza `skillproof_url`, en `integracion`.
+- `SkillProof(clave)` recibe la conexión en cada llamada, y las tareas de evaluación corren siempre. Con la dirección vacía no hacen nada.
+- Si SkillProof no responde, el envío se corta hasta el minuto siguiente, para no retrasar los correos.
+- Los parámetros se editan en `/admin/seguridad`, no en `/admin/ajustes`.
+- Después de **Continuar sin ellas** ya no se puede reintentar: SkillProof puede estar cerrando el envío.
+- Una entrega calificada con `total` nulo se guarda sin nota, y no se da por terminado mientras alguna siga en análisis.
+- La migración `0007` es la de la segunda edición y no tiene relación con SkillProof.
+
 ---
 
 ## 1. Qué se construye
@@ -34,7 +64,7 @@ Jurado ──decide──────┘<────────notas sugeridas
 | Congelar es automático; enviar es manual | El código queda fijo aunque SkillProof falle, y nadie gasta IA por accidente |
 | Se envía el código `HS-0000`, no el nombre del equipo | La IA no necesita saber quién es, y se comparten menos datos |
 | Cuentas separadas en los dos sistemas | Un ingreso compartido añade riesgo y no hace falta para febrero |
-| Sin variables de SkillProof, Hatary funciona igual que hoy | Es el plan B |
+| Sin la dirección de SkillProof, Hatary funciona igual que hoy | Es el plan B |
 
 ### Fuera de esta versión
 Ingreso compartido, entrevistas por voz, video de demostración, publicar notas a los equipos y borrar en SkillProof desde Hatary.
@@ -1018,9 +1048,9 @@ El *push* a `main` redespliega Hatary, así que hazlo cuando la organización lo
 
 ### En Hatary
 - [ ] Crea un token de GitHub de grano fino, **sin permisos** y con acceso solo a repositorios públicos. Que venza después del evento.
-- [ ] Carga las tres variables en Dokploy, con la clave del evento **de ensayo**. `SKILLPROOF_URL` va sin barra final.
-- [ ] Despliega y revisa los registros de `hatary-tareas`: no debe aparecer la advertencia de configuración incompleta.
-- [ ] En `/admin/ajustes`, pon `repositorio_github` en 1.
+- [ ] Carga `SKILLPROOF_CLAVE` y `GITHUB_TOKEN` en Dokploy, con la clave del evento **de ensayo**, y despliega.
+- [ ] En `/admin/seguridad`, escribe la dirección de SkillProof y compara las rutas, los estados y los errores con los del *pull request* aceptado.
+- [ ] En la misma pantalla, pon `repositorio_github` en 1. Si falta la clave, `/admin/entregas` lo avisa al enviar.
 
 ---
 
@@ -1079,14 +1109,14 @@ commit;
 | GitHub no responde al cierre | Hatary lo intenta cada minuto. El código sigue en GitHub |
 | Una entrega falla en SkillProof | Usar "Judge again" allí y **Volver a consultar** en Hatary |
 
-**Plan B:** el jurado revisa los repositorios y presentaciones en `/admin/entregas`, como estaba previsto sin integración. Las entregas y los commits ya están guardados en Hatary. Para ocultar el panel, vacía `SKILLPROOF_URL` y vuelve a desplegar.
+**Plan B:** el jurado revisa los repositorios y presentaciones en `/admin/entregas`, como estaba previsto sin integración. Las entregas y los commits ya están guardados en Hatary. Para ocultar el panel, vacía la dirección en `/admin/seguridad`. No hace falta desplegar.
 
 ---
 
 ## 10. Después del evento
 
 - [ ] Exporta los resultados que la organización deba conservar.
-- [ ] Revoca la clave (`integration-key.mjs revoke`), borra el token de GitHub y vacía las tres variables.
+- [ ] Revoca la clave (`integration-key.mjs revoke`), borra el token de GitHub y vacía las dos variables y la dirección en `/admin/seguridad`.
 - [ ] En el plazo prometido, borra el evento en SkillProof. No tiene botón para eso: lo hace SebasTix02 en la base. Al borrarlo se eliminan entregas, notas y alertas, pero **no** los análisis de `repo_analyses` y `repos`, que son compartidos: hay que borrarlos aparte.
 - [ ] Si un equipo se retira después del envío, pide borrar su entrega en SkillProof. Hatary solo borra lo suyo.
 - [ ] Deja constancia de lo que se borró y cuándo.
@@ -1102,6 +1132,6 @@ commit;
 
 **Sin comprobar**
 - El TypeScript nuevo de las rutas, la clave y el script solo pasó una revisión de sintaxis. Falta la de tipos y las pruebas (paso A5).
-- El código Python y las pruebas de la parte B no se han ejecutado.
+- La parte B contra un SkillProof real: sus pruebas pasan, pero con un SkillProof simulado.
 - El 409 de GitHub para un repositorio vacío y el tiempo real de calificación.
 - Que la versión desplegada de SkillProof sea la misma que la del repositorio.

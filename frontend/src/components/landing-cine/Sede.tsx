@@ -66,14 +66,14 @@ export function Sede({
       ref={zona}
       id="sede"
       data-escena="sede"
-      data-tapa={punto ? "" : undefined}
-      className={`${c.escena} ${c.alta} ${punto ? m.tapa : c.banda} bg-[linear-gradient(20deg,var(--indigo),#1c2069_60%,var(--marino))]`}
+      data-cubre={punto ? "" : undefined}
+      className={`${c.escena} ${c.alta} ${punto ? m.tapa : c.banda} bg-[linear-gradient(20deg,var(--indigo),var(--marino))]`}
       style={{ "--alto": punto ? "140svh" : "120svh", "--ancla": "18svh" } as CSSProperties}
     >
       <div className={`${c.cuadro} ${punto ? m.cuadro : c.ventana}`}>
         <div data-panel className={`${c.vidrio} ${m.panel} p-6 sm:p-9 md:w-[56%] lg:w-[46%] lg:p-12`}>
           <h2 className={`etiqueta ${c.rotulo}`}>Sede</h2>
-          <p data-titular className="font-titulo mt-6 text-[clamp(2.2rem,4.4vw,4.5rem)] leading-tight uppercase">
+          <p data-titular className="font-titulo mt-6 text-[clamp(2.2rem,4.4vw,4.5rem)] leading-tight">
             {lugar}
           </p>
           {espacios && <p className="mt-3 text-xl font-semibold">{espacios}</p>}
@@ -87,7 +87,7 @@ export function Sede({
           <div className={m.marco}>
             {cerca && !fallo && (
               <Mapa lugar={lugar} punto={punto} foto={foto} alFallar={() => setFallo(true)}>
-                <p className="font-titulo text-xl leading-tight uppercase sm:text-2xl">{lugar}</p>
+                <p className="font-titulo text-xl leading-tight sm:text-2xl">{lugar}</p>
                 {direccion && <p className="mt-2 leading-snug">{direccion}</p>}
                 {horario && <p className="mt-1 leading-snug font-semibold text-ambar">{horario}</p>}
                 {ruta(true)}

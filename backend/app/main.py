@@ -12,10 +12,11 @@ from app.api import admin, equipo, publico, salud, sesion
 from app.api.errores import registrar_manejadores
 from app.api.proteccion import Limitador, Proteccion
 from app.dominio.acceso import crear_primer_admin
-from app.dominio.puertos import Recursos, Sonda
+from app.dominio.puertos import Recursos, Repositorios, Sonda
 from app.infraestructura.archivos import SondaVolumen, Volumen
 from app.infraestructura.base import Almacen, SondaBase, crear_motor
 from app.infraestructura.excel import libro_equipos
+from app.infraestructura.github import RepositoriosGithub
 from app.infraestructura.imagenes import limpiar_imagen
 from app.infraestructura.seguridad import SeguridadLocal
 
@@ -24,10 +25,25 @@ def ahora_utc() -> datetime:
     return datetime.now(UTC)
 
 
-def fabrica_recursos(ajustes: Ajustes, motor: Any, ahora: Callable[[], datetime]) -> Callable[[], Recursos]:
+def fabrica_recursos(
+    ajustes: Ajustes,
+    motor: Any,
+    ahora: Callable[[], datetime],
+    repositorios: Repositorios | None = None,
+) -> Callable[[], Recursos]:
     seguridad = SeguridadLocal(ajustes.clave_secreta.get_secret_value())
     archivos = Volumen(ajustes.ruta_archivos)
-    return lambda: Recursos(Almacen(motor), ahora, seguridad, archivos, libro_equipos, limpiar_imagen)
+    if repositorios is None:
+        repositorios = RepositoriosGithub(ajustes.github_token.get_secret_value())
+    return lambda: Recursos(
+        Almacen(motor),
+        ahora,
+        seguridad,
+        archivos,
+        libro_equipos,
+        limpiar_imagen,
+        repositorios,
+    )
 
 
 def crear_app(
@@ -35,6 +51,7 @@ def crear_app(
     *,
     sondas: Sequence[Sonda] | None = None,
     ahora: Callable[[], datetime] = ahora_utc,
+    repositorios: Repositorios | None = None,
 ) -> FastAPI:
     """Sin ajustes solo sirve para exportar el esquema de la API."""
     es_desarrollo = ajustes is not None and ajustes.es_desarrollo
@@ -53,14 +70,14 @@ def crear_app(
             motor.dispose()
 
     app = FastAPI(
-        title="Hatary Shunko Innovation",
+        title="Hatari Shunku Innovation 2",
         docs_url="/api/docs" if es_desarrollo else None,
         redoc_url=None,
         openapi_url="/api/openapi.json" if es_desarrollo else None,
         lifespan=ciclo_de_vida,
     )
     if ajustes:
-        app.state.crear_recursos = fabrica_recursos(ajustes, motor, ahora)
+        app.state.crear_recursos = fabrica_recursos(ajustes, motor, ahora, repositorios=repositorios)
         app.state.sondas = (
             sondas if sondas is not None else (SondaBase(motor), SondaVolumen(ajustes.ruta_archivos))
         )
