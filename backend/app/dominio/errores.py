@@ -52,18 +52,3 @@ class ArchivoMuyGrande(ErrorDeDominio):
 class DemasiadosIntentos(ErrorDeDominio):
     codigo = "demasiados_intentos"
     mensaje = "Demasiados intentos. Intenta nuevamente más tarde."
-
-
-class RepositorioNoVisible(DatoInvalido):
-    codigo = "repositorio_no_visible"
-    mensaje = "No podemos ver ese repositorio. Revisa la dirección, que sea público y que tenga código."
-
-
-class EntregaRechazada(ErrorDeDominio):
-    codigo = "entrega_rechazada"
-    mensaje = "SkillProof no aceptó la entrega."
-
-
-class EvaluadorNoDisponible(ErrorDeDominio):
-    codigo = "evaluador_no_disponible"
-    mensaje = "SkillProof no responde."

@@ -133,6 +133,17 @@ def test_un_texto_se_valida_segun_su_formato():
         assert error.value.campo == "nombre"
 
 
+def test_un_enlace_debe_ser_https_aunque_siga_oculto():
+    ficha = {"clave": "entrega_url", "formato": "enlace", "publico": True, "maximo": 300}
+    assert validar_texto(ficha, " https://otro.ec/e/hsi ", True) == "https://otro.ec/e/hsi"
+    assert validar_texto(ficha, " ", False) == ""
+    for valor in ("http://otro.ec", "javascript:alert(1)", "otro.ec", "https://otro.ec/a b"):
+        for visible in (True, False):
+            with pytest.raises(DatoInvalido) as error:
+                validar_texto(ficha, valor, visible)
+            assert error.value.campo == "entrega_url"
+
+
 def test_adjuntos_del_reto():
     assert tipo_adjunto("reto.pdf", PDF) == "application/pdf"
     assert tipo_adjunto("Datos.CSV", b"a,b\n1,2") == "text/csv"

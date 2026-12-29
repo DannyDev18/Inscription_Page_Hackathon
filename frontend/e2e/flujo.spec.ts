@@ -149,25 +149,6 @@ test("un equipo se inscribe, paga, recibe el reto y entrega", async ({ browser }
     await expect(datos.getByText("2215466788")).toBeVisible();
   });
 
-  await test.step("la conexión con SkillProof se cambia desde el panel y la revisa el servidor", async () => {
-    await admin.goto("/admin/seguridad");
-    const tarjeta = admin.locator("form").filter({ has: admin.getByLabel("Dirección de SkillProof") });
-    const direccion = tarjeta.getByLabel("Dirección de SkillProof");
-    await expect(direccion).toHaveValue("");
-    await direccion.fill("http://sin-cifrar.ejemplo.com");
-    await tarjeta.getByRole("button", { name: "Guardar cambios" }).click();
-    await expect(tarjeta.getByText("Escribe solo https:// y el dominio")).toBeVisible();
-    await direccion.fill("https://skillproof.ejemplo.com/");
-    await tarjeta.getByRole("button", { name: "Guardar cambios" }).click();
-    await expect(tarjeta.getByRole("status")).toHaveText("Cambios guardados.");
-    await admin.reload();
-    await expect(direccion).toHaveValue("https://skillproof.ejemplo.com");
-    // Se deja apagada, como llega de fábrica
-    await direccion.fill("");
-    await tarjeta.getByRole("button", { name: "Guardar cambios" }).click();
-    await expect(tarjeta.getByRole("status")).toHaveText("Cambios guardados.");
-  });
-
   await test.step("el admin publica los textos de cada grupo", async () => {
     const grupos: Record<string, Record<string, string[][]>> = {
       "Inscripción y pago": { formas_pago: [["Banco de prueba", "Cuenta 0001"]] },
@@ -337,7 +318,7 @@ test("un equipo se inscribe, paga, recibe el reto y entrega", async ({ browser }
     await admin.getByLabel("Título").fill("Reto secreto");
     await admin.getByLabel("Texto del reto").fill("Construyan algo útil");
     await admin.getByRole("button", { name: "Guardar cambios" }).click();
-    await expect(admin.getByText("Reto guardado.")).toBeVisible();
+    await expect(admin.getByText("Reto guardado.", { exact: true })).toBeVisible();
     await admin.getByLabel("Archivo nuevo").setInputFiles({ name: "bases.pdf", mimeType: "application/pdf", buffer: PDF });
     await admin.getByRole("button", { name: "Subir archivo" }).click();
     await expect(admin.getByText("Archivo subido.")).toBeVisible();
@@ -363,6 +344,40 @@ test("un equipo se inscribe, paga, recibe el reto y entrega", async ({ browser }
     await lider.getByRole("link", { name: /bases\.pdf/ }).click();
     expect((await descarga).suggestedFilename()).toBe("bases.pdf");
     await correo(LIDER, /reto ya está disponible/);
+  });
+
+  await test.step("con la dirección de SkillProof visible se entrega allá y aquí no se recibe nada", async () => {
+    const direccion = "https://skillproof.prueba.ec/e/hatari";
+    const mostrar = async (visible: boolean, valor?: string) => {
+      await admin.goto("/admin/contenido?grupo=Entrega%20del%20proyecto");
+      const tarjeta = admin.locator("section", { has: admin.locator("#entrega_url") }).last();
+      if (valor) await tarjeta.locator("#entrega_url").fill(valor);
+      const visibleEnLaWeb = tarjeta.getByRole("switch", { name: "Visible en la web" });
+      if ((await visibleEnLaWeb.isChecked()) !== visible) await tarjeta.getByText("Visible en la web").click();
+      await admin.getByRole("button", { name: "Guardar cambios" }).click();
+    };
+    await mostrar(true, "http://sin-cifrar.prueba.ec");
+    await expect(admin.getByText("Escribe un enlace completo que empiece con https://").first()).toBeVisible();
+    await mostrar(true, direccion);
+    await expect(admin.getByText("Cambios guardados.")).toBeVisible();
+
+    await lider.goto("/equipo/entrega");
+    await expect(lider.getByRole("link", { name: "Entregar en SkillProof" })).toHaveAttribute("href", direccion);
+    await expect(lider.getByText(new RegExp(`^HS-\\d{4} ${EQUIPO}$`))).toBeVisible();
+    await expect(lider.getByRole("button", { name: "Entregar" })).toHaveCount(0);
+    const aqui = await lider.request.post("/api/equipo/entregas", {
+      headers: { Origin: new URL(lider.url()).origin },
+      multipart: { repositorio_url: "https://github.com/killa/lab", presentacion_url: "https://ejemplo.com/p" },
+    });
+    expect((await aqui.json()).codigo).toBe("entrega_externa");
+
+    await admin.goto("/admin/entregas");
+    await expect(admin.getByRole("link", { name: "Abrir SkillProof" })).toHaveAttribute("href", direccion);
+    await expect(admin.getByRole("list", { name: "Correos por invitar" })).toContainText(LIDER);
+
+    // Oculta, vuelve la entrega propia: es el respaldo
+    await mostrar(false);
+    await expect(admin.getByText("Cambios guardados.")).toBeVisible();
   });
 
   await test.step("el equipo entrega dos versiones y vale la última", async () => {
@@ -469,7 +484,6 @@ test("un equipo se inscribe, paga, recibe el reto y entrega", async ({ browser }
       }
     }
     expect((await organiza.request.get("/api/admin/parametros")).status()).toBe(403);
-    expect((await organiza.request.get("/api/admin/integracion")).status()).toBe(403);
   });
 
   await test.step("salir cierra la sesión", async () => {

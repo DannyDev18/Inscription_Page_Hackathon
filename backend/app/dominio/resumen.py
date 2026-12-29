@@ -1,7 +1,7 @@
 """Lo que ve cada persona al entrar al panel y el registro de cambios."""
 
 from app.dominio.acceso import Sesion, exigir, exigir_organizador
-from app.dominio.entrega import parece_ejemplo
+from app.dominio.entrega import parece_ejemplo, se_entrega_fuera
 from app.dominio.equipo import juntar_espacios
 from app.dominio.puertos import Fila, Recursos
 
@@ -17,7 +17,9 @@ def ver_resumen(r: Recursos, quien: Sesion | None) -> Fila:
         publicos = [t for t in textos if t["publico"]]
         return {
             "totales": bd.totales() if "ver_equipos" in puede else None,
-            "entregas": len(bd.ultimas_entregas()) if "entregas" in puede else None,
+            "entregas": len(bd.ultimas_entregas())
+            if "entregas" in puede and not se_entrega_fuera(bd)
+            else None,
             "textos_pendientes": sum(not t["confirmado"] for t in publicos),
             "textos_de_ejemplo": [
                 t["etiqueta"] for t in publicos if t["confirmado"] and parece_ejemplo(t["valor"])

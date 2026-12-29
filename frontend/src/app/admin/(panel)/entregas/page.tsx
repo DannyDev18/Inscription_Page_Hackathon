@@ -1,6 +1,7 @@
 import { Cabecera } from "@/components/panel";
 import { Mensaje } from "@/components/ui";
-import { apiServidor, exigirOrganizador } from "@/lib/api/servidor";
+import { apiServidor, exigirOrganizador, leerEvento } from "@/lib/api/servidor";
+import { EntregaExterna } from "./EntregaExterna";
 import { type FiltroEntregas, ListaEntregas } from "./ListaEntregas";
 
 const esFiltro = (valor: string | undefined): valor is FiltroEntregas =>
@@ -11,15 +12,15 @@ export default async function PaginaEntregas({
 }: {
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
-  await exigirOrganizador("entregas");
+  const sesion = await exigirOrganizador("entregas");
   const { ver } = await searchParams;
   const filtro = esFiltro(ver) ? ver : undefined;
 
   const api = await apiServidor();
-  const [entregas, resumen, evaluacion] = await Promise.all([
+  const [entregas, resumen, evento] = await Promise.all([
     api.GET("/api/admin/entregas"),
     api.GET("/api/admin/entregas/resumen"),
-    api.GET("/api/admin/evaluacion"),
+    leerEvento(),
   ]);
 
   if (!entregas.data || !resumen.data) {
@@ -31,5 +32,17 @@ export default async function PaginaEntregas({
     );
   }
 
-  return <ListaEntregas entregas={entregas.data} resumen={resumen.data} evaluacion={evaluacion.data} ver={filtro} />;
+  const { entrega_url: enlace, entrega_plataforma: plataforma } = evento?.textos ?? {};
+  if (enlace)
+    return (
+      <EntregaExterna
+        enlace={enlace}
+        plataforma={plataforma}
+        resumen={resumen.data}
+        recibidas={entregas.data.length}
+        puedeCambiar={Boolean(sesion.permisos?.includes("contenido"))}
+      />
+    );
+
+  return <ListaEntregas entregas={entregas.data} resumen={resumen.data} ver={filtro} />;
 }

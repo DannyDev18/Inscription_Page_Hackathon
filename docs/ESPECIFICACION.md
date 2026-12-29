@@ -77,10 +77,10 @@ Es la única persona del equipo que tiene acceso.
 7. **Recordatorio** antes del cierre a equipos pendientes o rechazados.
 8. **Borrador** guardado en el navegador mientras se llena el formulario. Caduca a las 24 horas y se puede borrar.
 9. **Placa del equipo:** su nombre escrito en teclas, con la inicial de cada palabra encendida.
-10. **Evaluación del código con SkillProof, opcional y apagada por defecto:** sugiere una nota por criterio y avisa si hay código parecido. Decide el jurado. El detalle está en `docs/INTEGRACION-SKILLPROOF.md`.
+10. **Entrega en SkillProof, opcional:** con su dirección visible en `/admin/contenido`, los equipos entregan allá y Hatary deja de recibir proyectos. Los dos sistemas no se conectan entre sí. El detalle está en `docs/INTEGRACION-SKILLPROOF.md`.
 
 ### Fuera de esta versión
-Pagos con tarjeta, calificación en línea del jurado (la pantalla Entregas dice que se califica aparte; SkillProof solo sugiere una nota), certificados automáticos, chat y app móvil.
+Pagos con tarjeta, calificación en línea del jurado (la pantalla Entregas dice que se califica aparte), certificados automáticos, chat y app móvil.
 
 ---
 
@@ -88,7 +88,7 @@ Pagos con tarjeta, calificación en línea del jurado (la pantalla Entregas dice
 
 Dos aplicaciones en un repositorio: **Next.js solo muestra** y **FastAPI decide**. Toda regla, permiso, archivo, correo y acceso a la base está en el backend.
 
-**Todo corre en el servidor privado, desplegado con Dokploy.** No se usa Supabase, Firebase, Vercel ni otro backend alojado por terceros: base de datos, acceso y archivos son propios. Lo único externo es Cloudflare, por donde entra el tráfico, y el proveedor SMTP que envía los correos. Si se enciende la evaluación del código, se suman GitHub, para leer el último commit público, y SkillProof.
+**Todo corre en el servidor privado, desplegado con Dokploy.** No se usa Supabase, Firebase, Vercel ni otro backend alojado por terceros: base de datos, acceso y archivos son propios. Lo único externo es Cloudflare, por donde entra el tráfico, y el proveedor SMTP que envía los correos.
 
 | Parte | Elección | Uso |
 |---|---|---|
@@ -102,7 +102,6 @@ Dos aplicaciones en un repositorio: **Next.js solo muestra** y **FastAPI decide*
 | Archivos | Volumen privado, solo visible para el backend | Comprobantes y presentaciones |
 | Excel | XlsxWriter | Lista de equipos |
 | Correo | `smtplib` desde un proceso aparte | Envíos con cola y reintentos |
-| Servicios externos opcionales | `httpx` | GitHub y SkillProof |
 | Cliente de la API | `openapi-typescript` y `openapi-fetch` | Tipos del frontend generados desde FastAPI |
 | Pruebas | pytest, Vitest y Playwright | Reglas, API y flujos completos |
 | Alojamiento | Docker Compose en Dokploy, con túnel de Cloudflare | Servidor propio (sección 15) |
@@ -129,8 +128,8 @@ npx skills add https://github.com/greensock/gsap-skills
 
 uv init backend --python 3.13 --vcs none
 cd backend
-uv add fastapi "uvicorn[standard]" pydantic-settings "pydantic[email]" sqlalchemy alembic "psycopg[binary]" "pwdlib[argon2]" python-multipart xlsxwriter httpx
-uv add --dev pytest ruff import-linter
+uv add fastapi "uvicorn[standard]" pydantic-settings "pydantic[email]" sqlalchemy alembic "psycopg[binary]" "pwdlib[argon2]" python-multipart xlsxwriter
+uv add --dev pytest httpx ruff import-linter
 ```
 
 ---
@@ -193,10 +192,9 @@ hatary-shunko/
       tareas.py                        proceso de correos y recordatorios
       api/                             publico.py, sesion.py, equipo.py, admin.py, salud.py,
                                        esquemas.py, dependencias.py, errores.py
-      dominio/                         equipo.py, pagos.py, entrega.py, evaluacion.py, fases.py,
-                                       salud.py, errores.py, puertos.py
-      infraestructura/                 base.py, archivos.py, correo.py, excel.py, seguridad.py,
-                                       github.py, skillproof.py
+      dominio/                         equipo.py, pagos.py, entrega.py, fases.py, salud.py,
+                                       errores.py, puertos.py
+      infraestructura/                 base.py, archivos.py, correo.py, excel.py, seguridad.py
     pruebas/
 ```
 
@@ -322,8 +320,7 @@ Pendiente --sube comprobante--> En revisión --Finanzas aprueba--> Confirmada
 - Cada envío crea una versión. Vale la última.
 - Admin puede extender la hora límite para todos; queda en la bitácora y se publica un aviso.
 - El equipo ve la hora límite, el tiempo restante y la hora exacta de su última entrega.
-- **Repositorio de GitHub:** con el parámetro `repositorio_github` en 1, el repositorio debe ser público y de GitHub. Al entregar se comprueba, y al pasar la hora límite se congela el último commit: lo que se suba después no cuenta. Si GitHub no responde, la entrega se acepta igual y se reintenta. Con 0, vale cualquier enlace.
-- **SkillProof:** con lo anterior activo, la dirección puesta en `/admin/seguridad` y la clave en `hatary-tareas`, un organizador envía las entregas congeladas desde `/admin/entregas`. Desde ese momento la hora límite no se mueve.
+- **Entrega en SkillProof:** si `entrega_url` está visible, `/equipo/entrega` muestra los pasos, el correo y el nombre que debe usar el equipo, y un botón hacia SkillProof. El servidor rechaza las entregas y los recordatorios con `entrega_externa`, y `/admin/entregas` da los correos de los líderes confirmados para invitarlos allá. Si se oculta, todo lo de arriba vuelve a funcionar: es el respaldo.
 
 ---
 
@@ -507,8 +504,9 @@ create table bitacora (
 - La bitácora guarda identificadores, no nombres, correos ni celulares.
 - El celular se normaliza a `09XXXXXXXX` antes de guardar.
 - La migración `0005` agrega permisos separados, el rol protegido, `enlaces_clave`, el número y la fecha del pago, los avisos programados, los archivos del reto, `imagenes` y `contenido_historial`. El detalle está en el archivo de la migración.
-- La migración `0006` agrega el commit congelado en `entregas`, las tablas `evaluacion`, `evaluaciones` e `integracion`, los parámetros del grupo «Evaluación del código» y el texto `datos_evaluacion`, sin publicar. `integracion` guarda lo acordado con SkillProof: dirección, rutas, estados, códigos de error y textos de las alertas. Se lee en cada ronda, así que un cambio no necesita otro despliegue.
+- La migración `0006` agrega el commit congelado en `entregas`, las tablas `evaluacion`, `evaluaciones` e `integracion`, los parámetros del grupo «Evaluación del código» y el texto `datos_evaluacion`, sin publicar. `integracion` guarda lo acordado con SkillProof: dirección, rutas, estados, códigos de error y textos de las alertas. Se lee en cada ronda, así que un cambio no necesita otro despliegue. La `0008` lo quita casi todo.
 - La migración `0007` carga la segunda edición: nombre, cuenta para pagar y los textos `edicion`, `campana_titulo` y `campana_texto`. No pisa lo que alguien ya editó en el panel y guarda el valor anterior en `contenido_historial`.
+- La migración `0008` separa los dos sistemas: borra lo de la `0006`, menos el texto `datos_evaluacion`, que se reescribe y queda sin publicar. Agrega `entrega_url`, oculta y vacía, `entrega_plataforma` y `entrega_pasos`.
 
 ---
 
@@ -545,7 +543,6 @@ FastAPI publica la documentación en `/api/docs` solo en desarrollo.
 | `POST /api/admin/reto/liberar` | Admin, Organizador | Libera el reto |
 | `GET` y `PATCH /api/admin/entregas` | Admin, Organizador | Revisa entregas; `/resumen` dice quién falta y `/recordar` les escribe |
 | `GET /api/admin/entregas/{id}/presentacion` | Admin, Organizador | Abre el PDF |
-| `GET` y `POST /api/admin/evaluacion` | Admin, Organizador | Estado de la evaluación con SkillProof; iniciar, reintentar, continuar sin las fallidas o volver a consultar |
 | `GET` y `PATCH /api/admin/evento` | Admin | Fechas, costo y límites |
 | `GET`, `POST` y `PATCH /api/admin/cuentas` | Admin | Invita, edita y desactiva organizadores; `/{id}/restablecer` envía otro enlace |
 | `POST /api/sesion/clave` | Organizadores | Cambia la propia contraseña |
@@ -555,7 +552,6 @@ FastAPI publica la documentación en `/api/docs` solo en desarrollo.
 | `GET` y `PUT /api/admin/contenido` | Admin | Textos por grupo, todo o nada; `/{clave}/historial` da las versiones anteriores |
 | `POST /api/admin/imagenes` y `GET /api/imagenes/{id}` | Admin; público | Sube una foto; la muestra en la página |
 | `GET` y `PUT /api/admin/parametros` | Admin | Límites y plazos |
-| `GET` y `PUT /api/admin/integracion` | Admin | Dirección, rutas y respuestas de SkillProof |
 | `GET /api/salud` | Público | Estado de API, base y volumen |
 
 La columna de acceso muestra los roles iniciales. Lo que se comprueba es el permiso, así que un rol nuevo funciona sin tocar el código.
@@ -599,7 +595,7 @@ Pago, inscripción, correo y bitácora se guardan juntos o no se guarda nada.
 | `verReto` | Líder | Las tres condiciones de la sección 6 |
 | `entregarProyecto` | Líder | Confirmado, reto liberado y dentro de la hora límite |
 
-**Tareas en segundo plano:** el servicio `hatary-tareas` ejecuta `python -m app.tareas`. Cada minuto revisa la cola de correos, los recordatorios, los avisos programados, el reto automático, los códigos y sesiones vencidos y los archivos temporales de más de 24 horas. Toma los correos con `for update skip locked`, para no enviarlos dos veces. También congela los commits al cierre y, si SkillProof está configurado, envía las entregas y trae los resultados.
+**Tareas en segundo plano:** el servicio `hatary-tareas` ejecuta `python -m app.tareas`. Cada minuto revisa la cola de correos, los recordatorios, los avisos programados, el reto automático, los códigos y sesiones vencidos y los archivos temporales de más de 24 horas. Toma los correos con `for update skip locked`, para no enviarlos dos veces.
 
 Los cambios de estado usan `update ... where estado = 'en_revision'` y comprueban que se modificó una fila.
 
@@ -678,8 +674,7 @@ La página `/uso-de-datos` debe decir:
 - [ ] Cloudflare no guarda en caché `/equipo`, `/admin` ni `/api`.
 - [ ] Ningún servicio usa `ports:` en el compose.
 - [ ] Sin datos personales en registros, analítica ni URLs.
-- [ ] A SkillProof solo van el código HS, el repositorio público y el commit. Su clave vive solo en `hatary-tareas` y no aparece en la base, registros, errores ni URL.
-- [ ] La dirección de SkillProof solo admite `https://` y un dominio, y cambiarla pide el permiso `seguridad`: decide a dónde viaja la clave.
+- [ ] Hatary no envía nada a SkillProof. Los correos de los líderes los copia una persona con permiso para ver contactos.
 - [ ] Copia de la base cada día desde que abren inscripciones, y una restauración probada.
 
 ### Un solo `.env`
@@ -699,8 +694,6 @@ SMTP_PASS=
 CORREO_REMITENTE=
 ADMIN_CORREO=             # solo para el primer arranque
 ADMIN_CLAVE_INICIAL=      # solo para el primer arranque
-SKILLPROOF_CLAVE=         # opcional; solo la recibe hatary-tareas. La dirección va en /admin/seguridad
-GITHUB_TOKEN=             # opcional, sin permisos; sin él, 60 consultas por hora
 ```
 
 - La contraseña de la base va en hexadecimal porque forma parte de una URL y otros símbolos la romperían.
@@ -850,10 +843,10 @@ Frontend y backend, capas, primera migración, `.env` único y pruebas en marcha
 - [ ] Vuelta a un despliegue anterior ensayada.
 - [ ] Desde el lunes 1 de febrero solo se corrigen errores graves.
 
-### Fase 6. Evaluación con SkillProof (opcional)
-El código de este lado está hecho y apagado. Para encenderlo faltan las rutas de SkillProof (parte A de `docs/INTEGRACION-SKILLPROOF.md`), la dirección, la clave, y el texto `datos_evaluacion` aprobado por la UTA.
-- [ ] Sin las variables, `/admin/entregas` funciona como antes.
-- [ ] Un ensayo completo con repositorios de prueba: entregar, congelar, enviar y ver los resultados.
+### Fase 6. Entrega en SkillProof (opcional)
+El código está hecho y la dirección, oculta. Para usarla hacen falta el evento creado en SkillProof, su dirección en `/admin/contenido` y el texto `datos_evaluacion` aprobado por la UTA.
+- [ ] Con la dirección oculta, los equipos entregan en Hatary.
+- [ ] Un ensayo completo con equipos de prueba: invitar, crear la cuenta, entregar, cerrar y ver los resultados.
 
 ### Pruebas mínimas
 - **Unitarias:** normalizar nombre y celular, tamaño de equipo, cambios de estado, fases por fecha y límite de entrega exacto.
@@ -907,7 +900,6 @@ x-backend: &backend
     SMTP_USER: ${SMTP_USER:?}
     SMTP_PASS: ${SMTP_PASS:?}
     CORREO_REMITENTE: ${CORREO_REMITENTE:?}
-    GITHUB_TOKEN: ${GITHUB_TOKEN:-}
     TZ: America/Guayaquil
   volumes:
     - hatary_archivos:/datos/archivos
@@ -948,9 +940,6 @@ services:
   hatary-tareas:
     <<: *backend
     command: ["python", "-m", "app.tareas"]
-    environment:
-      <<: *entorno-backend
-      SKILLPROOF_CLAVE: ${SKILLPROOF_CLAVE:-}
     depends_on:
       hatary-api:
         condition: service_healthy

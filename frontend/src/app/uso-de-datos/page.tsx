@@ -23,7 +23,7 @@ export default async function UsoDeDatos() {
       "Quién los ve",
       "Las personas de la organización, según su función. Los comprobantes solo los ven quienes revisan pagos. Intervienen el servidor donde se aloja la página, Cloudflare, por donde pasa el tráfico, y el proveedor que envía los correos.",
     ],
-    ...(evaluacion ? ([["Evaluación del código", evaluacion]] as [string, React.ReactNode][]) : []),
+    ...(evaluacion ? ([["Entrega y evaluación del proyecto", evaluacion]] as [string, React.ReactNode][]) : []),
     ["Si no los entregas o son incorrectos", "No podremos inscribir a tu equipo, confirmar el pago o avisarte de los cambios."],
     [
       "Tus derechos",

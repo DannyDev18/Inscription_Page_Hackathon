@@ -6,7 +6,7 @@ from fastapi import APIRouter, File, Query, Response, UploadFile
 
 from app.api import esquemas as e
 from app.api.dependencias import Quien, R, descarga
-from app.dominio import acceso, entrega, equipo, evaluacion, pagos, resumen
+from app.dominio import acceso, entrega, equipo, pagos, resumen
 from app.dominio.fases import Evento
 
 enrutador = APIRouter(prefix="/api/admin", tags=["administración"])
@@ -158,16 +158,6 @@ def ver_presentacion(entrega_id: str, r: R, quien: Quien) -> Response:
     return descarga(entrega.ver_presentacion(r, quien, entrega_id), "application/pdf")
 
 
-@enrutador.get("/evaluacion")
-def ver_evaluacion(r: R, quien: Quien) -> e.EvaluacionAdmin:
-    return e.EvaluacionAdmin(**evaluacion.ver(r, quien))
-
-
-@enrutador.post("/evaluacion", status_code=204)
-def ordenar_evaluacion(datos: e.OrdenEvaluacion, r: R, quien: Quien) -> None:
-    evaluacion.ordenar(r, quien, datos.accion)
-
-
 @enrutador.get("/evento")
 def ver_evento(r: R, quien: Quien) -> e.DatosEvento | None:
     acceso.exigir(quien, "evento")
@@ -250,13 +240,3 @@ def listar_parametros(r: R, quien: Quien) -> list[e.Parametro]:
 @enrutador.put("/parametros", status_code=204)
 def guardar_parametros(datos: e.EntradaParametros, r: R, quien: Quien) -> None:
     entrega.guardar_parametros(r, quien, datos.valores)
-
-
-@enrutador.get("/integracion")
-def listar_integracion(r: R, quien: Quien) -> list[e.AjusteIntegracion]:
-    return [e.AjusteIntegracion(**fila) for fila in evaluacion.listar_integracion(r, quien)]
-
-
-@enrutador.put("/integracion", status_code=204)
-def guardar_integracion(datos: e.EntradaIntegracion, r: R, quien: Quien) -> None:
-    evaluacion.guardar_integracion(r, quien, datos.valores)

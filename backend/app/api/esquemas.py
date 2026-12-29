@@ -1,7 +1,7 @@
 """Esquemas Pydantic de entrada y salida de la API."""
 
 from datetime import date, datetime
-from typing import Annotated, Any, Literal
+from typing import Any, Literal
 
 from pydantic import AwareDatetime, BaseModel, Field
 
@@ -296,56 +296,12 @@ class RetoAdmin(BaseModel):
     reto: RetoGuardado | None
 
 
-class CriterioEvaluado(BaseModel):
-    nombre: str
-    peso: float
-    nota: int | None
-    motivo: str
-
-
-class AlertaCodigo(BaseModel):
-    codigo: str
-    senal: str
-    puntaje: float
-    texto: str
-
-
 class EntregaAdmin(Entrega):
-    """Lo del código y la evaluación solo lo ve la organización: no va en Entrega, que es la del líder."""
-
     equipo_id: str
     equipo: str
     codigo: str
     revisado_en: datetime | None
     notas: str | None
-    commit_sha: str | None
-    commit_error: str | None
-    evaluacion_estado: Literal["pendiente", "enviada", "calificada", "error"] | None
-    evaluacion_error: str | None
-    evaluacion_total: float | None
-    criterios: list[CriterioEvaluado]
-    alertas: list[AlertaCodigo]
-
-
-class EvaluacionAdmin(BaseModel):
-    activa: bool
-    plazo_cerrado: bool
-    por_congelar: int
-    sin_codigo: list[str]
-    pendientes: int
-    enviadas: int
-    calificadas: int
-    fallidas: int
-    omitir_fallidas: bool
-    iniciada_en: datetime | None
-    cerrada_en: datetime | None
-    terminada_en: datetime | None
-    enlace: str | None
-    ultimo_error: str | None
-
-
-class OrdenEvaluacion(BaseModel):
-    accion: Literal["iniciar", "reintentar", "continuar", "consultar"]
 
 
 class RevisarEntrega(BaseModel):
@@ -365,6 +321,7 @@ class ResumenEntregas(BaseModel):
     entrega_cierra: datetime | None
     confirmados: int
     faltan: list[EquipoSinEntrega]
+    invitados: list[str] | None
 
 
 class Recordados(BaseModel):
@@ -432,7 +389,7 @@ class RolCreado(BaseModel):
 class Contenido(BaseModel):
     clave: str
     etiqueta: str
-    formato: Literal["texto", "lista", "pares", "imagen", "fotos"]
+    formato: Literal["texto", "lista", "pares", "imagen", "fotos", "enlace"]
     valor: str
     confirmado: bool
     grupo: str
@@ -477,20 +434,6 @@ class Parametro(BaseModel):
 
 class EntradaParametros(BaseModel):
     valores: dict[str, int] = Field(max_length=60)
-
-
-class AjusteIntegracion(BaseModel):
-    clave: str
-    valor: str
-    formato: Literal["direccion", "ruta", "lista", "estados", "textos"]
-    grupo: str
-    etiqueta: str
-    ayuda: str
-    maximo: int
-
-
-class EntradaIntegracion(BaseModel):
-    valores: dict[str, Annotated[str, Field(max_length=2000)]] = Field(max_length=20)
 
 
 class Cambio(BaseModel):

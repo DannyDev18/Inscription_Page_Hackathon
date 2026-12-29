@@ -16,9 +16,7 @@ from sqlalchemy import create_engine, pool, text
 from sqlalchemy.engine import make_url
 
 from app.ajustes import Ajustes
-from app.dominio.errores import RepositorioNoVisible
 from app.dominio.mensajes import enviar_siguiente
-from app.dominio.puertos import Conexion
 from app.main import crear_app
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -90,46 +88,6 @@ class CarteroFalso:
         self.enviados.append((para, asunto, texto))
 
 
-class RepositoriosFalsos:
-    def __init__(self) -> None:
-        self.commits: dict[str, str] = {}
-        self.consultas: list[str] = []
-        self.caido = False
-        self.espera: int | None = None
-
-    def ultimo_commit(self, url: str, espera_segundos: int) -> str:
-        self.consultas.append(url)
-        self.espera = espera_segundos
-        if self.caido:
-            raise OSError("sin conexión")
-        if url not in self.commits:
-            raise RepositorioNoVisible()
-        return self.commits[url]
-
-
-class EvaluadorFalso:
-    def __init__(self) -> None:
-        self.enviadas: dict[str, tuple[str, str]] = {}
-        self.fallas: dict[str, Exception] = {}
-        self.cerrado_con: int | None = None
-        self.respuesta: dict = {}
-        self.intentadas: list[str] = []
-        self.conexion: Conexion | None = None
-
-    def enviar(self, conexion: Conexion, referencia: str, repositorio: str, commit: str) -> None:
-        self.conexion = conexion
-        self.intentadas.append(referencia)
-        if referencia in self.fallas:
-            raise self.fallas[referencia]
-        self.enviadas[referencia] = (repositorio, commit)
-
-    def cerrar(self, conexion: Conexion, cantidad: int) -> None:
-        self.cerrado_con = cantidad
-
-    def resultados(self, conexion: Conexion) -> dict:
-        return self.respuesta
-
-
 class Sistema:
     """La aplicación entera, con hora controlada."""
 
@@ -137,8 +95,6 @@ class Sistema:
         self.ahora = AHORA
         self.archivos = archivos
         self.cartero = CarteroFalso()
-        self.repositorios = RepositoriosFalsos()
-        self.evaluador = EvaluadorFalso()
         self.ajustes = Ajustes(
             entorno="produccion",
             site_url=SITIO,
@@ -151,7 +107,7 @@ class Sistema:
             correo_remitente="avisos@ejemplo.com",
         )
         self.motor = create_engine(url, poolclass=pool.NullPool)
-        self.app = crear_app(self.ajustes, ahora=lambda: self.ahora, repositorios=self.repositorios)
+        self.app = crear_app(self.ajustes, ahora=lambda: self.ahora)
 
     def sql(self, consulta: str, **datos):
         with self.motor.begin() as cx:
@@ -235,15 +191,10 @@ def sistema(url_bd, tmp_path):
     s = Sistema(url_bd, tmp_path)
     s.sql(
         """truncate evento, equipos, organizadores, codigos_acceso, sesiones, avisos, reto, reto_archivos,
-                    correos, bitacora, evaluacion
+                    correos, bitacora
            restart identity cascade"""
     )
-    s.sql("update parametros set valor = 0 where clave = 'repositorio_github'")
     assert s.organizador().patch("/api/admin/evento", json=FECHAS).status_code == 200
-    # La conexión con SkillProof viene de la migración: cada prueba la deja como estaba
-    conexion = s.sql("select clave, valor from integracion")
     yield s
-    for ajuste in conexion:
-        s.sql("update integracion set valor = :valor where clave = :clave", **ajuste)
     s.motor.dispose()
     s.app.state.crear_recursos().bd._motor.dispose()

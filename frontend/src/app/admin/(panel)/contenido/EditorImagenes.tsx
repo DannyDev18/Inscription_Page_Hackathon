@@ -362,7 +362,7 @@ export function VistaPreviaValor({
 }) {
   if (!valor.trim()) return <p className="text-sm text-claro/75">Todavía está vacío.</p>;
 
-  if (formato === "texto") {
+  if (formato === "texto" || formato === "enlace") {
     return <p className="whitespace-pre-line break-words">{valor}</p>;
   }
 

@@ -33,6 +33,9 @@ coverage/
 # Originales de marketing: pesan 130 MB. A la web solo van las versiones livianas de frontend/public/marca
 docs/assets/
 
+# Copia de SkillProof para consultarla: es otro sistema, con su propio Git y sin licencia para publicarlo aquí
+/skillproof/
+
 # Logs y temporales
 *.log
 logs/

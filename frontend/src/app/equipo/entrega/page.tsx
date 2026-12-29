@@ -5,15 +5,16 @@ import { claseBoton } from "@/components/ui";
 import { apiServidor, exigirLider, leerEvento } from "@/lib/api/servidor";
 import { fechaCorta, fechaHora } from "@/lib/formato";
 import { Entregar } from "./Entregar";
+import { EntregarFuera } from "./EntregarFuera";
 
 export const metadata: Metadata = { title: "Entrega del proyecto" };
 
 export default async function Entrega() {
   await exigirLider();
-  const [{ data: entregas, error }, evento] = await Promise.all([
-    (await apiServidor()).GET("/api/equipo/entregas"),
-    leerEvento(),
-  ]);
+  const evento = await leerEvento();
+  if (evento?.textos.entrega_url) return <EntregarFuera evento={evento} enlace={evento.textos.entrega_url} />;
+
+  const { data: entregas, error } = await (await apiServidor()).GET("/api/equipo/entregas");
   const limite = evento?.fechas?.entrega_cierra;
 
   return (

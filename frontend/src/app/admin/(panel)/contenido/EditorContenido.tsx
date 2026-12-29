@@ -284,7 +284,7 @@ export function EditorContenido({ textos, grupos, grupoActivo, verPendientes }: 
                   <div className="space-y-4">
                     {texto.de_ejemplo && <Mensaje error>Se ve en la web y todavía es un texto de ejemplo</Mensaje>}
 
-                    {texto.formato === "texto" && (
+                    {(texto.formato === "texto" || texto.formato === "enlace") && (
                       <Campo
                         id={texto.clave}
                         etiqueta={<span className="sr-only">{texto.etiqueta}</span>}
@@ -293,10 +293,11 @@ export function EditorContenido({ textos, grupos, grupoActivo, verPendientes }: 
                         error={errorMostrado}
                       >
                         {(p) =>
-                          texto.maximo <= 200 ? (
+                          texto.formato === "enlace" || texto.maximo <= 200 ? (
                             <input
                               {...p}
-                              type="text"
+                              type={texto.formato === "enlace" ? "url" : "text"}
+                              placeholder={texto.formato === "enlace" ? "https://" : undefined}
                               value={actual.valor}
                               onChange={(e) => actualizar(texto, { valor: e.target.value })}
                             />

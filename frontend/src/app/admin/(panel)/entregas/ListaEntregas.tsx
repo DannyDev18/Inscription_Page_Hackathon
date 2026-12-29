@@ -10,7 +10,6 @@ import { Confirmar, IrA, Lateral } from "@/components/Ventanas";
 import { api, comoError, enviar, type ErrorApi, type Esquemas } from "@/lib/api/navegador";
 import { enfocar } from "@/lib/errores";
 import { cuantos, duracion, fechaCorta, fechaHora } from "@/lib/formato";
-import { CodigoEntregado, type EstadoEvaluacion, Evaluacion } from "./Evaluacion";
 
 export type FiltroEntregas = "entrego" | "falta" | "fuera";
 
@@ -55,12 +54,10 @@ function agrupar(entregas: Entrega[]): GrupoEquipo[] {
 export function ListaEntregas({
   entregas,
   resumen,
-  evaluacion,
   ver,
 }: {
   entregas: Entrega[];
   resumen: ResumenEntregas;
-  evaluacion?: EstadoEvaluacion;
   ver?: FiltroEntregas;
 }) {
   const router = useRouter();
@@ -230,8 +227,6 @@ export function ListaEntregas({
 
         {resultado && <Mensaje>{resultado}</Mensaje>}
       </div>
-
-      {evaluacion && <Evaluacion estado={evaluacion} listas={grupos.filter(({ ultima }) => ultima.commit_sha).length} />}
 
       <nav aria-label="Filtrar entregas" className="mb-6 flex flex-wrap gap-2">
         {filtros.map(({ clave, nombre, total }) => {
@@ -537,8 +532,6 @@ function PanelRevision({
             </div>
           )}
         </section>
-
-        <CodigoEntregado entrega={entrega} />
 
         <form id="revision" onSubmit={guardar} noValidate className="space-y-4">
           <Campo id="notas" etiqueta="Notas" error={error?.campo === "notas" ? error.mensaje : null}>

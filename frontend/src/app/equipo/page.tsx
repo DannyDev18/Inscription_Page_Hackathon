@@ -51,6 +51,7 @@ export default async function MiEquipo() {
     rechazada: `No pudimos aprobar tu pago: ${equipo.motivo_rechazo}`,
   }[equipo.estado];
   const fechas = evento?.fechas;
+  const externa = Boolean(evento?.textos.entrega_url);
   const enEvento = equipo.estado === "confirmada" && ["evento", "cierre", "terminado"].includes(evento?.fase ?? "");
 
   return (
@@ -80,6 +81,13 @@ export default async function MiEquipo() {
           )}
           {!equipo.puede_subir && ["pendiente", "rechazada"].includes(equipo.estado) && (
             <p>El plazo para subir el comprobante ya cerró.</p>
+          )}
+          {equipo.estado === "confirmada" && !enEvento && externa && (
+            <p>
+              <Link href="/equipo/entrega" className={claseBoton()}>
+                Preparar la entrega
+              </Link>
+            </p>
           )}
           {enEvento && (
             <p className="flex flex-wrap gap-3">

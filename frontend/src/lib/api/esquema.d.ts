@@ -382,24 +382,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/evaluacion": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Ver Evaluacion */
-        get: operations["ver_evaluacion_api_admin_evaluacion_get"];
-        put?: never;
-        /** Ordenar Evaluacion */
-        post: operations["ordenar_evaluacion_api_admin_evaluacion_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/admin/evento": {
         parameters: {
             query?: never;
@@ -429,24 +411,6 @@ export interface paths {
         put?: never;
         /** Subir Imagen */
         post: operations["subir_imagen_api_admin_imagenes_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/integracion": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Listar Integracion */
-        get: operations["listar_integracion_api_admin_integracion_get"];
-        /** Guardar Integracion */
-        put: operations["guardar_integracion_api_admin_integracion_put"];
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -929,26 +893,6 @@ export interface components {
             /** Version */
             version: string;
         };
-        /** AjusteIntegracion */
-        AjusteIntegracion: {
-            /** Ayuda */
-            ayuda: string;
-            /** Clave */
-            clave: string;
-            /** Etiqueta */
-            etiqueta: string;
-            /**
-             * Formato
-             * @enum {string}
-             */
-            formato: "direccion" | "ruta" | "lista" | "estados" | "textos";
-            /** Grupo */
-            grupo: string;
-            /** Maximo */
-            maximo: number;
-            /** Valor */
-            valor: string;
-        };
         /**
          * Alcance
          * @description Cuántos equipos leerán el aviso; cada uno recibe un solo correo, en el del líder.
@@ -958,17 +902,6 @@ export interface components {
             confirmados: number;
             /** Todos */
             todos: number;
-        };
-        /** AlertaCodigo */
-        AlertaCodigo: {
-            /** Codigo */
-            codigo: string;
-            /** Puntaje */
-            puntaje: number;
-            /** Senal */
-            senal: string;
-            /** Texto */
-            texto: string;
         };
         /** ArchivoReto */
         ArchivoReto: {
@@ -1154,7 +1087,7 @@ export interface components {
              * Formato
              * @enum {string}
              */
-            formato: "texto" | "lista" | "pares" | "imagen" | "fotos";
+            formato: "texto" | "lista" | "pares" | "imagen" | "fotos" | "enlace";
             /** Grupo */
             grupo: string;
             /** Maximo */
@@ -1196,17 +1129,6 @@ export interface components {
             clave: string;
             /** Enlace */
             enlace: string;
-        };
-        /** CriterioEvaluado */
-        CriterioEvaluado: {
-            /** Motivo */
-            motivo: string;
-            /** Nombre */
-            nombre: string;
-            /** Nota */
-            nota: number | null;
-            /** Peso */
-            peso: number;
         };
         /** Cuenta */
         Cuenta: {
@@ -1386,13 +1308,6 @@ export interface components {
             /** Universidad */
             universidad: string;
         };
-        /** EntradaIntegracion */
-        EntradaIntegracion: {
-            /** Valores */
-            valores: {
-                [key: string]: string;
-            };
-        };
         /** EntradaParametros */
         EntradaParametros: {
             /** Valores */
@@ -1465,21 +1380,10 @@ export interface components {
             /** Version */
             version: number;
         };
-        /**
-         * EntregaAdmin
-         * @description Lo del código y la evaluación solo lo ve la organización: no va en Entrega, que es la del líder.
-         */
+        /** EntregaAdmin */
         EntregaAdmin: {
-            /** Alertas */
-            alertas: components["schemas"]["AlertaCodigo"][];
             /** Codigo */
             codigo: string;
-            /** Commit Error */
-            commit_error: string | null;
-            /** Commit Sha */
-            commit_sha: string | null;
-            /** Criterios */
-            criterios: components["schemas"]["CriterioEvaluado"][];
             /**
              * Entregado En
              * Format: date-time
@@ -1489,12 +1393,6 @@ export interface components {
             equipo: string;
             /** Equipo Id */
             equipo_id: string;
-            /** Evaluacion Error */
-            evaluacion_error: string | null;
-            /** Evaluacion Estado */
-            evaluacion_estado: ("pendiente" | "enviada" | "calificada" | "error") | null;
-            /** Evaluacion Total */
-            evaluacion_total: number | null;
             /** Id */
             id: string;
             /** Notas */
@@ -1555,37 +1453,6 @@ export interface components {
             equipo: string;
             /** Equipo Id */
             equipo_id: string;
-        };
-        /** EvaluacionAdmin */
-        EvaluacionAdmin: {
-            /** Activa */
-            activa: boolean;
-            /** Calificadas */
-            calificadas: number;
-            /** Cerrada En */
-            cerrada_en: string | null;
-            /** Enlace */
-            enlace: string | null;
-            /** Enviadas */
-            enviadas: number;
-            /** Fallidas */
-            fallidas: number;
-            /** Iniciada En */
-            iniciada_en: string | null;
-            /** Omitir Fallidas */
-            omitir_fallidas: boolean;
-            /** Pendientes */
-            pendientes: number;
-            /** Plazo Cerrado */
-            plazo_cerrado: boolean;
-            /** Por Congelar */
-            por_congelar: number;
-            /** Sin Codigo */
-            sin_codigo: string[];
-            /** Terminada En */
-            terminada_en: string | null;
-            /** Ultimo Error */
-            ultimo_error: string | null;
         };
         /**
          * EventoPublico
@@ -1756,14 +1623,6 @@ export interface components {
             /** Universidad */
             universidad: string;
         };
-        /** OrdenEvaluacion */
-        OrdenEvaluacion: {
-            /**
-             * Accion
-             * @enum {string}
-             */
-            accion: "iniciar" | "reintentar" | "continuar" | "consultar";
-        };
         /** Parametro */
         Parametro: {
             /** Clave */
@@ -1851,6 +1710,8 @@ export interface components {
             faltan: components["schemas"]["EquipoSinEntrega"][];
             /** Inicia */
             inicia: string | null;
+            /** Invitados */
+            invitados: string[] | null;
         };
         /** RetoAdmin */
         RetoAdmin: {
@@ -2732,57 +2593,6 @@ export interface operations {
             };
         };
     };
-    ver_evaluacion_api_admin_evaluacion_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EvaluacionAdmin"];
-                };
-            };
-        };
-    };
-    ordenar_evaluacion_api_admin_evaluacion_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["OrdenEvaluacion"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     ver_evento_api_admin_evento_get: {
         parameters: {
             query?: never;
@@ -2857,57 +2667,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ImagenSubida"];
                 };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    listar_integracion_api_admin_integracion_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AjusteIntegracion"][];
-                };
-            };
-        };
-    };
-    guardar_integracion_api_admin_integracion_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["EntradaIntegracion"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             /** @description Validation Error */
             422: {

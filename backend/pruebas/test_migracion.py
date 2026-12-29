@@ -32,9 +32,6 @@ TABLAS_ESPERADAS = {
     "reto_archivos",
     "imagenes",
     "contenido_historial",
-    "evaluacion",
-    "evaluaciones",
-    "integracion",
 }
 NOMBRE_ANTES, NOMBRE = "Hatary Shunko Innovation", "Hatari Shunku Innovation 2"
 CUENTA = "Banco | Banco Pichincha\nTipo de cuenta | Cuenta Transaccional\nNúmero de cuenta | 2215466788"
@@ -266,6 +263,68 @@ def test_la_segunda_edicion_respeta_lo_editado_y_se_puede_deshacer(nombre, pago,
         command.downgrade(config, "0006")
         assert leer(textos) == antes
         assert leer("select count(*) from contenido_historial") == [(0,)]
+        command.upgrade(config, "head")
+    finally:
+        motor.dispose()
+        with admin.connect() as cx:
+            cx.execute(text(f'drop database if exists "{nombre_bd}" with (force)'))
+        admin.dispose()
+
+
+@pytest.mark.bd
+@pytest.mark.parametrize("editado", [False, True])
+def test_la_separacion_con_skillproof_quita_la_integracion_y_se_puede_deshacer(editado: bool) -> None:
+    url_pruebas = os.environ.get("DATABASE_URL_PRUEBAS")
+    if not url_pruebas:
+        pytest.skip("DATABASE_URL_PRUEBAS no está definida.")
+    nombre_bd = f"hatary_prueba_{uuid.uuid4().hex[:12]}"
+    url = make_url(url_pruebas).set(database=nombre_bd).render_as_string(hide_password=False)
+    admin = create_engine(make_url(url_pruebas), isolation_level="AUTOCOMMIT", poolclass=pool.NullPool)
+    with admin.connect() as cx:
+        cx.execute(text(f'create database "{nombre_bd}"'))
+    motor = create_engine(url, poolclass=pool.NullPool)
+    config = Config(str(RAIZ_BACKEND / "alembic.ini"))
+    config.attributes["url"] = url
+
+    def leer(consulta: str) -> list:
+        with motor.connect() as cx:
+            return [tuple(fila) for fila in cx.execute(text(consulta))]
+
+    columnas = """select table_name, column_name, data_type, is_nullable from information_schema.columns
+                  where table_schema = 'public' order by 1, 2"""
+    textos = "select * from contenido order by clave"
+    limites = "select * from parametros order by clave"
+    conexion = "select * from integracion order by clave"
+    legal = "select valor, confirmado from contenido where clave = 'datos_evaluacion'"
+    try:
+        command.upgrade(config, "0007")
+        with motor.begin() as cx:
+            cambio = "valor = 'Texto propio'," if editado else ""
+            cx.execute(
+                text(f"update contenido set {cambio} confirmado = true where clave = 'datos_evaluacion'")
+            )
+        antes = [leer(consulta) for consulta in (columnas, textos, limites, conexion)]
+
+        command.upgrade(config, "0008")
+        assert leer(
+            "select to_regclass('evaluacion'), to_regclass('evaluaciones'), to_regclass('integracion')"
+        ) == [(None, None, None)]
+        assert not leer(
+            """select 1 from information_schema.columns
+               where table_name = 'entregas' and column_name like 'commit%'"""
+        )
+        assert not leer("select 1 from parametros where grupo = 'Evaluación del código'")
+        # Sin dirección publicada, la entrega sigue en Hatary
+        assert leer("select valor, confirmado from contenido where clave = 'entrega_url'") == [("", False)]
+        [(valor, visible)] = leer(legal)
+        if editado:
+            assert (valor, visible) == ("Texto propio", True)
+        else:  # el anterior decía que no se comparten correos: ya no vale y hay que aprobar el nuevo
+            assert "correo del líder" in valor and not visible
+
+        command.downgrade(config, "0007")
+        assert [leer(consulta) for consulta in (columnas, textos, limites, conexion)] == antes
+        assert leer("select count(*) from contenido_historial where clave = 'datos_evaluacion'") == [(0,)]
         command.upgrade(config, "head")
     finally:
         motor.dispose()

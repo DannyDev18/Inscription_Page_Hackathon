@@ -10,9 +10,6 @@ x-entorno: &entorno
   SMTP_USER: pruebas
   SMTP_PASS: pruebas
   CORREO_REMITENTE: avisos@pruebas.ec
-  # Vacías a propósito: sin esto tomarían los valores reales del .env
-  SKILLPROOF_CLAVE: ""
-  GITHUB_TOKEN: ""
 
 name: hatary-e2e
 

@@ -340,6 +340,41 @@ def test_quienes_faltan_por_entregar(sistema):
     assert [para for para, _, _ in sistema.enviar_correos()] == ["beto@uta.edu.ec"]
 
 
+def test_si_se_entrega_en_otra_plataforma_aqui_no_se_reciben_entregas(sistema, contenido_igual):
+    lider, _ = sistema.confirmado()
+    sistema.inscrito("beto@uta.edu.ec", "Sin confirmar")
+    admin, org = sistema.organizador(), sistema.organizador("organizador")
+    sistema.empezar_evento()
+    sistema.enviar_correos()
+    datos = {"repositorio_url": "https://github.com/a/b", "presentacion_url": "https://slides.ejemplo.com/1"}
+    resumen = "/api/admin/entregas/resumen"
+    assert org.get(resumen).json()["invitados"] is None
+
+    enlace = {"clave": "entrega_url", "valor": "https://otra.ec/e/hsi", "confirmado": True}
+    assert admin.put("/api/admin/contenido", json={"textos": [enlace]}).status_code == 204
+    textos_web = sistema.cliente().get("/api/evento").json()["textos"]
+    assert (textos_web["entrega_url"], textos_web["entrega_plataforma"]) == (enlace["valor"], "SkillProof")
+    rechazo = lider.post("/api/equipo/entregas", data=datos)
+    assert (rechazo.status_code, rechazo.json()["codigo"]) == (409, "entrega_externa")
+    assert "SkillProof" in rechazo.json()["mensaje"]
+    # Aquí no se sabe quién entregó allá: ni recordatorios ni conteo
+    assert org.post("/api/admin/entregas/recordar").json()["codigo"] == "entrega_externa"
+    assert sistema.enviar_correos() == []
+    assert org.get("/api/admin/resumen").json()["entregas"] is None
+    # Solo los líderes con el pago aprobado, y solo para quien puede ver los contactos
+    assert org.get(resumen).json()["invitados"] == ["ana@uta.edu.ec"]
+    sistema.sql("delete from roles_permisos where rol_id = 'organizador' and permiso_id = 'ver_equipos'")
+    try:
+        assert org.get(resumen).json()["invitados"] is None
+    finally:
+        sistema.sql("insert into roles_permisos values ('organizador', 'ver_equipos')")
+
+    # Al ocultar la dirección vuelve la entrega propia: es el respaldo
+    oculto = {"textos": [enlace | {"confirmado": False}]}
+    assert admin.put("/api/admin/contenido", json=oculto).status_code == 204
+    assert lider.post("/api/equipo/entregas", data=datos).status_code == 204
+
+
 # --- Textos, fotos y límites ---
 
 
